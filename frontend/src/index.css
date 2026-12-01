@@ -65,6 +65,15 @@ html {
 :root[data-theme='dark'] :is([class~='bg-sun'], [aria-current='page'][class*='aria-[current=page]:bg-sun'], [aria-pressed='true'][class*='aria-pressed:bg-sun'], [aria-selected='true'][class*='aria-selected:bg-sun'], [class*='hover:bg-sun']:hover, [class*='has-checked:bg-sun']:has(:checked)) * {
   color: #1d2766;
 }
+/* Inside yellow, light surfaces (buttons, the QR card) stay light and outlines stay dark:
+   otherwise a white button on a yellow card turns navy under dark text. */
+:root[data-theme='dark'] [class~='bg-sun'] {
+  --color-white: #ffffff;
+  --color-ink: #1d2766;
+  --color-sky: #dff1ff;
+  --color-sky-50: #eef7ff;
+  --color-sky-100: #dbeafe;
+}
 /* Light hard-coded tints. */
 :root[data-theme='dark'] [class*='bg-[#fff2bd]'] { background: #3d3414; }
 :root[data-theme='dark'] [class*='bg-[linear-gradient(120deg,#d9f2e6'],

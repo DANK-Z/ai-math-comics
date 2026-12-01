@@ -40,6 +40,9 @@ export const LESSON_COPY = {
     timerHint: 'С таймером результат откроется сам, когда время выйдет или ответят все.',
     left: (n: number) => `Осталось ${n} сек`,
     qrTitle: 'Отвечайте с телефона',
+    hideQr: 'Скрыть QR',
+    showQr: 'Показать QR',
+    classCode: (code: string) => `Код класса: ${code}`,
     join: (code: string) => `Без регистрации: сканируйте и напишите имя. Код класса: ${code}`,
     answered: (n: number, total: number) => `Ответили: ${n} из ${total}`,
     waiting: 'Ещё думают:',
@@ -119,6 +122,9 @@ export const LESSON_COPY = {
     timerHint: 'Таймер болса, уақыт біткенде немесе бәрі жауап бергенде нәтиже өзі ашылады.',
     left: (n: number) => `${n} сек қалды`,
     qrTitle: 'Телефоннан жауап беріңдер',
+    hideQr: 'QR-ды жасыру',
+    showQr: 'QR-ды көрсету',
+    classCode: (code: string) => `Сынып коды: ${code}`,
     join: (code: string) => `Тіркеусіз: сканерлеп, атыңды жаз. Сынып коды: ${code}`,
     answered: (n: number, total: number) => `Жауап берді: ${total}-ден ${n}`,
     waiting: 'Әлі ойланып жатыр:',
@@ -433,6 +439,9 @@ function Podium({ rows, lang }: { rows: PodiumRow[]; lang: Lang }) {
 }
 
 /** The board (#/teacher/lesson/{id}): one big panel, the answer counter, then the results. */
+/** The same key as the battle board's QR toggle. */
+const QR_KEY = 'amc.board.qrHidden'
+
 export function LessonBoardScreen({ lessonId, lang }: { lessonId: string; lang: Lang }) {
   const copy = LESSON_COPY[lang]
   const load = useCallback((signal: AbortSignal) => accounts.lessonBoard(lessonId, signal), [lessonId])
@@ -441,6 +450,12 @@ export function LessonBoardScreen({ lessonId, lang }: { lessonId: string; lang: 
   const plan = useMemo(() => readList<string>(PLAN_KEY).includes(lessonId), [lessonId])
   const [timer, setTimer] = useState(plan ? 60 : 0)
   const [projector, setProjector] = useState(false)
+  // Shared with the battle board: a teacher who hides the QR there sees it hidden here too.
+  const [qrHidden, setQrHidden] = useState(() => { try { return localStorage.getItem(QR_KEY) === '1' } catch { return false } })
+  const toggleQr = () => setQrHidden((hidden) => {
+    try { localStorage.setItem(QR_KEY, hidden ? '0' : '1') } catch { /* remembered for this page only */ }
+    return !hidden
+  })
   const [own, setOwn] = useState<OwnTask[]>(() => readList<OwnTask>(OWN_KEY).slice(0, 3))
   const [planDone, setPlanDone] = useState<number | null>(null)
   const frame = useRef<HTMLDivElement>(null)
@@ -582,9 +597,21 @@ export function LessonBoardScreen({ lessonId, lang }: { lessonId: string; lang: 
 
   const answering = (
     <section className="flex flex-col items-center gap-3 rounded-2xl border-[3px] border-ink bg-sun p-4 text-center text-ink">
-      <p className="text-xl font-black">{copy.qrTitle}</p>
-      <QrCode value={lessonUrl} label={copy.qrTitle} className="size-44 border-[3px] border-ink p-1" />
-      <p className="text-sm font-bold">{copy.join(board.classCode)}</p>
+      {qrHidden ? (
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <p className="font-black">{copy.classCode(board.classCode)}</p>
+          <button type="button" onClick={toggleQr} className="rounded-lg border-2 border-ink bg-white px-2.5 py-1 text-sm font-black hover:bg-sky">📱 {copy.showQr}</button>
+        </div>
+      ) : (
+        <>
+          <div className="flex w-full items-start justify-between gap-2">
+            <p className="text-left text-xl leading-tight font-black">{copy.qrTitle}</p>
+            <button type="button" onClick={toggleQr} className="shrink-0 rounded-lg border-2 border-ink bg-white px-2 py-0.5 text-sm font-black hover:bg-sky">✕ {copy.hideQr}</button>
+          </div>
+          <QrCode value={lessonUrl} label={copy.qrTitle} className="size-44 border-[3px] border-ink p-1" />
+          <p className="text-sm font-bold">{copy.join(board.classCode)}</p>
+        </>
+      )}
       {left != null && (
         <p className={`rounded-full border-[3px] border-ink px-4 py-1 text-3xl font-black tabular-nums ${left <= 5 ? 'animate-pulse bg-rose-500 text-white' : 'bg-white'}`} role="timer">
           ⏱ {copy.left(left)}
