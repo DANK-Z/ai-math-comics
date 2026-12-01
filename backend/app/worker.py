@@ -727,10 +727,31 @@ async def configured_providers(
         async with gemini_providers(settings) as providers:
             yield providers
         return
+    if settings.provider == "gateway":
+        async with httpx.AsyncClient(follow_redirects=False) as client:
+            yield gateway_text(settings, client), None  # prepared art: nothing to draw
+        return
     async with httpx.AsyncClient(follow_redirects=False) as client:
         http = OpenAIHTTP(settings, client)
         image = OpenAIImageProvider(http) if settings.art_mode == "live" else None
         yield OpenAITextProvider(http), image
+
+
+def gateway_text(settings: Settings, client: httpx.AsyncClient) -> TextProvider:
+    """Comic text on the gateway. Its models think at length by default and spend the whole
+    answer budget on it, so thinking is off and the budget is roomy."""
+    text = replace(
+        settings,
+        api_base_url=settings.gateway_url,
+        api_key=settings.gateway_key,
+        text_model=settings.gateway_text_model,
+        text_reasoning_effort=None,
+    )
+    return OpenAITextProvider(
+        OpenAIHTTP(text, client),
+        max_tokens=16000,
+        extra={"chat_template_kwargs": {"enable_thinking": False, "thinking": False}},
+    )
 
 
 @asynccontextmanager

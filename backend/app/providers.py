@@ -87,8 +87,10 @@ class OpenAIHTTP:
 
 
 class OpenAITextProvider:
-    def __init__(self, http: OpenAIHTTP):
+    def __init__(self, http: OpenAIHTTP, *, max_tokens: int = 6000, extra: dict | None = None):
         self.http = http
+        self.max_tokens = max_tokens
+        self.extra = extra or {}  # provider-specific request fields
 
     async def generate(self, prompt: str, schema: dict) -> dict:
         result = await self.http.post(
@@ -103,12 +105,13 @@ class OpenAITextProvider:
                     "type": "json_schema",
                     "json_schema": {"name": "comic_story", "strict": True, "schema": schema},
                 },
-                "max_completion_tokens": 6000,
+                "max_completion_tokens": self.max_tokens,
                 **(
                     {"reasoning_effort": self.http.settings.text_reasoning_effort}
                     if self.http.settings.text_reasoning_effort
                     else {}
                 ),
+                **self.extra,
             },
         )
         try:

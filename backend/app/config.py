@@ -19,7 +19,8 @@ class Settings:
     text_model: str = "gpt-6-luna"
     text_reasoning_effort: str | None = "none"
     image_model: str = "gpt-image-2.5-flare"
-    provider: Literal["openai", "gemini"] = "openai"
+    # "gateway": comic text on the Kazakhstan AI gateway (prepared art only, no drawing model).
+    provider: Literal["openai", "gemini", "gateway"] = "openai"
     art_mode: Literal["live", "prepared"] = "live"
     depth_model: Path | None = None
     voice_model: Path | None = None
@@ -31,6 +32,7 @@ class Settings:
     gateway_url: str = ""
     gateway_key: str = field(default="", repr=False)
     moderation_model: str = "openai/gpt-oss-safeguard-20b"
+    gateway_text_model: str = "moonshotai/Kimi-K2.6"
     provider_timeout: float = 180
     job_timeout: float = 1500
     poll_interval: float = 1
@@ -60,8 +62,10 @@ class Settings:
     image_concurrency: int = 1
 
     def __post_init__(self):
-        if self.provider not in ("openai", "gemini"):
-            raise ValueError("COMIC_PROVIDER must be openai or gemini")
+        if self.provider not in ("openai", "gemini", "gateway"):
+            raise ValueError("COMIC_PROVIDER must be openai, gemini or gateway")
+        if self.provider == "gateway" and self.art_mode != "prepared":
+            raise ValueError("COMIC_PROVIDER=gateway draws nothing: use COMIC_ART_MODE=prepared")
         if self.art_mode not in ("live", "prepared"):
             raise ValueError("COMIC_ART_MODE must be live or prepared")
         if self.text_reasoning_effort not in (None, "none", "minimal", "low", "medium", "high"):
@@ -113,6 +117,7 @@ class Settings:
             gateway_url=os.getenv("AI_GATEWAY_URL", "").strip().rstrip("/").removesuffix("/models"),
             gateway_key=os.getenv("AI_GATEWAY_KEY", "").strip(),
             moderation_model=os.getenv("MODERATION_MODEL", "openai/gpt-oss-safeguard-20b").strip(),
+            gateway_text_model=os.getenv("GATEWAY_TEXT_MODEL", "moonshotai/Kimi-K2.6").strip(),
             provider_timeout=float(os.getenv("PROVIDER_TIMEOUT_SECONDS", "180")),
             job_timeout=float(os.getenv("JOB_TIMEOUT_SECONDS", "1500")),
             poll_interval=float(os.getenv("WORKER_POLL_SECONDS", "1")),

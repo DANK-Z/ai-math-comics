@@ -68,3 +68,40 @@ def test_the_gateway_is_used_only_when_configured():
     assert provider.http.settings.text_model == "openai/gpt-oss-safeguard-20b"
     assert provider.http.settings.api_base_url == "https://gateway.example/v1"
     assert "secret-gateway-key" not in repr(configured)
+
+
+def test_the_gateway_writes_comic_text_with_thinking_off():
+    import httpx
+
+    from app.worker import configured_providers
+
+    settings = Settings(
+        provider="gateway",
+        art_mode="prepared",
+        gateway_url="https://gateway.example/v1",
+        gateway_key="secret-gateway-key",
+    )
+    sent = {}
+
+    async def run():
+        async with configured_providers(settings) as (text, image):
+            assert image is None  # prepared art: nothing is drawn
+
+            async def capture(path, **kw):
+                sent.update(path=path, body=kw["json"])
+                return {"choices": [{"finish_reason": "stop", "message": {"content": '{"a": 1}'}}]}
+
+            text.http.post = capture
+            return await text.generate("prompt", {"type": "object"})
+
+    assert asyncio.run(run()) == {"a": 1}
+    body = sent["body"]
+    assert sent["path"] == "chat/completions" and body["model"] == "moonshotai/Kimi-K2.6"
+    assert body["chat_template_kwargs"] == {"enable_thinking": False, "thinking": False}
+    assert body["max_completion_tokens"] == 16000 and "reasoning_effort" not in body
+    assert isinstance(httpx.AsyncClient, type)
+
+
+def test_the_gateway_provider_needs_prepared_art():
+    with pytest.raises(ValueError, match="prepared"):
+        Settings(provider="gateway", art_mode="live")

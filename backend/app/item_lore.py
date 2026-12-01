@@ -142,7 +142,10 @@ async def victory_record(session: Session, student_id: int):
 
 
 async def write_lore(settings, item: str, lang: Language, progress: str) -> str | None:
-    if not (settings.gemini_api_key if settings.provider == "gemini" else settings.api_key):
+    key = {"gemini": settings.gemini_api_key, "gateway": settings.gateway_key}.get(
+        settings.provider, settings.api_key
+    )
+    if not key:
         return None
     prompt = json.dumps(
         {
@@ -160,7 +163,7 @@ async def write_lore(settings, item: str, lang: Language, progress: str) -> str 
         story = LoreText.model_validate(raw).story.strip()
         if any(char in story for char in "[]<>") or len(story) < 20:
             return None
-        validate_narrative(story, "item.story")
+        validate_narrative(story, f"{lang}.item.story")
         return story
     except Exception:
         # Fiction is optional. Never return provider content or credentials as an error.
