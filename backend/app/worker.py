@@ -87,8 +87,9 @@ BOSS_KIND = {"fractions": "fraction-slime", "equations": "x-master"}
 # What a rejected rule means, in words a model can act on (the rule name alone is too terse).
 RULE_HELP = {
     "no_number_words": "Outside the exercise and hints, write no number in words or digits, "
-    "including how many heroes there are (трое, втроём, оба, үшеуміз, екеуміз) and order words "
-    "(первый, бірінші). Say «все вместе», «друзья», «бәріміз» instead.",
+    "including how many heroes or friends there are (трое, пять друзей, бес дос, үшеуміз), how "
+    "much of anything there is (одна бутылка, бір бөтелке) and order words (первый, бірінші, "
+    "екіншісі). Say «все вместе», «друзья», «бәріміз» instead, and do not quote the hints.",
     "exact_exercise_panel_text": "Copy the exercise text into the fourth panel exactly as given, "
     "character for character, with nothing added or removed.",
     "cyrillic_narrative": "Write every narrative field, including names, in Cyrillic only, "

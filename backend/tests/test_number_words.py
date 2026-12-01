@@ -159,3 +159,17 @@ def test_hero_ids_in_text_become_names():
     fixed = trust_server_fields(raw, Problem(("2",), 3), LIVE_SCENES, aliases={"custom1": "Снежок"})
     assert fixed["ru"]["title"] == "Снежок и лес"
     assert fixed["ru"]["panels"][0]["text"] == "Снежок нашёл след"
+
+
+@pytest.mark.parametrize(
+    "text", ["бір нәрсе күтіп тұр", "Бір күні біз", "ойымызды біріктірейік", "біріккен команда"]
+)
+def test_kazakh_article_bir_and_unite_are_not_numbers(text):
+    assert NUMBER_WORDS.search(text) is None
+
+
+@pytest.mark.parametrize(
+    "text", ["бір бөтелке", "бір алма", "Бес дос", "Пять друзей", "бутылка одна"]
+)
+def test_counts_in_dialogue_are_still_numbers(text):
+    assert NUMBER_WORDS.search(text) is not None

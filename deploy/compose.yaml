@@ -22,6 +22,8 @@ x-backend: &backend
     AI_GATEWAY_KEY: ${AI_GATEWAY_KEY:-}
     MODERATION_MODEL: ${MODERATION_MODEL:-openai/gpt-oss-safeguard-20b}
     GATEWAY_TEXT_MODEL: ${GATEWAY_TEXT_MODEL:-moonshotai/Kimi-K2.6}
+    # Retries are cheap on the gateway (about fifteen seconds each) and each one is told the rule.
+    TEXT_ATTEMPTS: ${TEXT_ATTEMPTS:-5}
     REDIS_URL: redis://redis:6379/0
   volumes:
     - comic-data:/app/data
