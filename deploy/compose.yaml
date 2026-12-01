@@ -18,6 +18,9 @@ x-backend: &backend
     OPENAI_TEXT_MODEL: ${OPENAI_TEXT_MODEL:-gpt-6-luna}
     OPENAI_IMAGE_MODEL: ${OPENAI_IMAGE_MODEL:-gpt-image-2.5-flare}
     STORY_CACHE: ${STORY_CACHE:-1}
+    AI_GATEWAY_URL: ${AI_GATEWAY_URL:-}
+    AI_GATEWAY_KEY: ${AI_GATEWAY_KEY:-}
+    MODERATION_MODEL: ${MODERATION_MODEL:-openai/gpt-oss-safeguard-20b}
     REDIS_URL: redis://redis:6379/0
   volumes:
     - comic-data:/app/data

@@ -113,9 +113,11 @@ class Worker:
         image: ImageProvider | None,
         settings: Settings,
         cache: StoryCache | None = None,
+        moderator: TextProvider | None = None,
     ):
         self.store = store
         self.text = text
+        self.moderator = moderator  # the gateway's safety model, if configured
         self.image = image
         self.settings = settings
         self.cache = cache
@@ -164,12 +166,27 @@ class Worker:
         logger.info("Job %s: %s (%s)", claim["id"], status.status, status.errorCode)
         return True
 
+    async def moderate(self, student_data: dict):
+        """Screen a child's text in Kazakhstan (the gateway) when possible, else the main provider.
+
+        A rejection stands; only an unreachable or broken gateway falls back.
+        """
+        if self.moderator is not None:
+            try:
+                await moderate_student_text(self.moderator, student_data)
+                return
+            except ProviderError as exc:
+                if exc.code == "student_text_rejected":
+                    raise
+                logger.warning("Gateway moderation failed (%s); using the main provider", exc.code)
+        await moderate_student_text(self.text, student_data)
+
     async def generate(self, claim: dict, comic_id: str):
         request = QUEUED_REQUEST.validate_json(claim["request"])
         inputs = json.loads(claim["problem"])
         if isinstance(request, ContinuationRequest):
             if request.premise:
-                await moderate_student_text(self.text, {"premise": request.premise})
+                await self.moderate({"premise": request.premise})
             if request.choiceId == "library-cabinet-key":
                 library_problem = LibraryProblem(**inputs)
                 prompt = library_prompt(request, library_problem)
@@ -221,7 +238,7 @@ class Worker:
                 "premise": options.premise,
             }
             if any(student_data.values()):
-                await moderate_student_text(self.text, student_data)
+                await self.moderate(student_data)
         if prepared and not all((ART_DIR / file).is_file() for _, file, _ in PREPARED_PANELS):
             raise ProviderError("generation_failed", stage="prepared_art_missing")
         custom_art = bool(options and options.customHeroes and not prepared)
@@ -701,12 +718,33 @@ async def configured_providers(
         yield OpenAITextProvider(http), image
 
 
+@asynccontextmanager
+async def gateway_moderator(settings: Settings) -> AsyncIterator[TextProvider | None]:
+    """The gateway's safety model as a text provider, or None when the gateway is not set."""
+    if not (settings.gateway_url and settings.gateway_key):
+        yield None
+        return
+    moderation = replace(
+        settings,
+        api_base_url=settings.gateway_url,
+        api_key=settings.gateway_key,
+        text_model=settings.moderation_model,
+        text_reasoning_effort="low",
+        provider_timeout=min(settings.provider_timeout, 60),
+    )
+    async with httpx.AsyncClient(follow_redirects=False) as client:
+        yield OpenAITextProvider(OpenAIHTTP(moderation, client))
+
+
 async def run(once: bool = False):
     settings = Settings.from_env()
     store = Store(settings.data_dir)
     cache = story_cache_from_settings(settings, store.db_path)
-    async with configured_providers(settings) as (text, image):
-        worker = Worker(store, text, image, settings, cache)
+    async with (
+        configured_providers(settings) as (text, image),
+        gateway_moderator(settings) as moderator,
+    ):
+        worker = Worker(store, text, image, settings, cache, moderator)
         while True:
             worked = await worker.run_once()
             if once:

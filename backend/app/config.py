@@ -26,6 +26,11 @@ class Settings:
     gemini_api_key: str = field(default="", repr=False)
     gemini_text_model: str = "gemini-3.8-flash"
     gemini_image_model: str = "gemini-3.1-flash-image"
+    # The AI gateway in Kazakhstan (OpenAI-compatible). When set, children's text is screened
+    # there, so it does not leave the country; the main provider is the fallback if it is down.
+    gateway_url: str = ""
+    gateway_key: str = field(default="", repr=False)
+    moderation_model: str = "openai/gpt-oss-safeguard-20b"
     provider_timeout: float = 180
     job_timeout: float = 1500
     poll_interval: float = 1
@@ -70,7 +75,11 @@ class Settings:
         for value in (self.provider_timeout, self.job_timeout, self.poll_interval):
             if not 0 < value < float("inf"):
                 raise ValueError("Timeouts and polling interval must be positive and finite")
-        for url in (self.public_base_url, self.api_base_url):
+        for url in (
+            self.public_base_url,
+            self.api_base_url,
+            *([self.gateway_url] if self.gateway_url else []),
+        ):
             if not url.startswith(("http://", "https://")):
                 raise ValueError("Base URLs must be absolute HTTP(S) URLs")
 
@@ -101,6 +110,9 @@ class Settings:
             gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
             gemini_text_model=os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash"),
             gemini_image_model=os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"),
+            gateway_url=os.getenv("AI_GATEWAY_URL", "").strip().rstrip("/").removesuffix("/models"),
+            gateway_key=os.getenv("AI_GATEWAY_KEY", "").strip(),
+            moderation_model=os.getenv("MODERATION_MODEL", "openai/gpt-oss-safeguard-20b").strip(),
             provider_timeout=float(os.getenv("PROVIDER_TIMEOUT_SECONDS", "180")),
             job_timeout=float(os.getenv("JOB_TIMEOUT_SECONDS", "1500")),
             poll_interval=float(os.getenv("WORKER_POLL_SECONDS", "1")),
