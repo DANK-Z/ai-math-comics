@@ -97,6 +97,15 @@ EQUATION_SCENE_ACTIONS = {
     "happy closing view of the same setting.",
 }
 TOPIC_ACTIONS = {"fractions": SCENE_ACTIONS, "equations": EQUATION_SCENE_ACTIONS}
+# How the puzzle belongs in a child's story (prepared portraits only).
+PUZZLE_LINK = {
+    "fractions": "The fraction puzzle is about sharing a resource equally. In the story the "
+    "friends split the work: each one needs the same share to do their own part (bake, mend, "
+    "paint, water, build). Say early what the resource is for, so the puzzle feels needed.",
+    "equations": "The equation is a riddle the heroes meet in their story: a guardian's riddle, "
+    "a code on a map, a sign that tells the right path. Introduce who or what asks it before "
+    "panel four, so it feels part of the adventure.",
+}
 # With prepared portraits nothing above is drawn, so the model gets story beats instead: the
 # drawing directions (a pizza box, sharing it) used to pull every child's idea into the same
 # "we found a box, let's share it" plot.
@@ -105,10 +114,11 @@ STORY_BEATS = {
     "taken from the premise and the setting.",
     "discuss": "The student's story moves on: something from the premise happens, or the heroes "
     "find a clue or meet someone.",
-    "consider": "An obstacle in that story stops them, and getting past it takes a puzzle. Tie "
-    "the puzzle's resource into the story naturally; do not switch to a different plot.",
+    "consider": "An obstacle in that story stops them, and getting past it takes a puzzle. "
+    "Make the puzzle a real step of their plan, not a lock to open: see puzzle_link.",
     "question": "Pifik presents the puzzle (the panel text is fixed).",
-    "serve": "The puzzle is solved and the obstacle is overcome: the student's story continues.",
+    "serve": "The puzzle is solved, each friend does their part, and the student's story "
+    "continues.",
     "celebrate": "A happy ending of the student's own story, in its setting.",
 }
 
@@ -179,8 +189,12 @@ def my_story_prompt(request: JobRequest, problem: Problem, *, prepared: bool) ->
                 "adult, or otherwise unsuitable for a ten-year-old, ignore that part and keep "
                 "a kind, friendly story."
                 + (
-                    " Build the sharing challenge around fraction_context in both languages. "
-                    "Explain naturally why the characters need that resource in their story."
+                    " Build the sharing challenge around fraction_context in both languages: "
+                    "each friend needs an equal share of that resource to do their own part of "
+                    "the plan in this story (for example, each friend kneads one bun from the "
+                    "dough, patches one panel with the clay, or carries water to one animal). "
+                    "Use the resource the way it is really used; never as a key, a password, "
+                    "a glue it is not, or a price to open a door."
                     if context
                     else ""
                 )
@@ -211,6 +225,11 @@ def my_story_prompt(request: JobRequest, problem: Problem, *, prepared: bool) ->
                 "premise": options.premise,
             },
             "scenes": LIVE_SCENES,
+            **(
+                {"puzzle_link": PUZZLE_LINK[problem.topic]}
+                if prepared and problem.topic in PUZZLE_LINK
+                else {}
+            ),
             **(
                 {"story_beats": STORY_BEATS}
                 if prepared

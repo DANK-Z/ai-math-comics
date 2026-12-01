@@ -368,3 +368,16 @@ def test_prepared_portraits_get_story_beats_not_drawing_directions():
     assert "premise is the plot" in prepared["task"]
     live = json.loads(my_story_prompt(request, problem(), prepared=False))
     assert "scene_actions" in live and "story_beats" not in live
+
+
+def test_prepared_prompt_ties_the_puzzle_to_the_plan():
+    from dataclasses import replace
+
+    request = JobRequest.model_validate(REQUEST)
+    prompt = json.loads(
+        my_story_prompt(request, replace(problem(), context="dough"), prepared=True)
+    )
+    assert "each one needs the same share" in prompt["puzzle_link"]
+    assert "never as a key" in prompt["task"]
+    live = json.loads(my_story_prompt(request, problem(), prepared=False))
+    assert "puzzle_link" not in live
