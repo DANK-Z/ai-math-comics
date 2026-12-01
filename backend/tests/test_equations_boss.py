@@ -192,7 +192,7 @@ def test_rejected_storyboard_is_retried_with_the_broken_rule(tmp_path):
     assert "previous_attempt_rejected" not in first
     reason = retry["previous_attempt_rejected"]["reason"]
     assert reason == "story_application_validation:ru.panels[0].text:no_number_words"
-    assert "трое" not in json.dumps(retry, ensure_ascii=False)  # no model output echoed
+    assert "Нас тут трое" not in json.dumps(retry, ensure_ascii=False)  # no model output echoed
 
 
 def test_storyboard_gives_up_after_the_configured_attempts(tmp_path):

@@ -531,9 +531,24 @@ def test_kazakh_number_filter_allows_equal_and_for_but_rejects_actual_numbers():
             validate_story(story, problem)
 
 
-@pytest.mark.parametrize(
-    "mutation", ["exercise", "hint", "count", "ids", "scene", "speaker", "extra"]
-)
+def test_server_text_replaces_the_models_copies():
+    """Exercise, hints, ids and scenes are the server's: a reworded copy is replaced."""
+    from app.story import text_prompt
+
+    problem = Problem(("3",), 4)
+    story = copy.deepcopy(story_for(text_prompt(JobRequest(**REQUEST), problem)))
+    story["ru"]["exercise"] = "Different numbers"
+    story["kk"]["hints"][0] = "3/4"
+    story["ru"]["panels"][0]["id"] = 2
+    story["ru"]["panels"][0]["scene"] = "show answer"
+    story["ru"]["panels"][3]["text"] = "Сколько будет?"
+    result = validate_story(story, problem)
+    assert result.ru.exercise == result.ru.panels[3].text == problem.prompt("ru")
+    assert result.kk.hints == problem.hints("kk")
+    assert [p.id for p in result.ru.panels] == list(range(1, len(result.ru.panels) + 1))
+
+
+@pytest.mark.parametrize("mutation", ["count", "speaker", "extra"])
 def test_reject_untrusted_structure(mutation):
     from app.story import text_prompt
 
@@ -561,7 +576,7 @@ def test_reject_untrusted_structure(mutation):
     ("mutation", "diagnostic"),
     [
         ("schema", "story_schema_validation:kk.<extra>:extra_forbidden"),
-        ("hint", "story_application_validation:kk.hints[1]:exact_server_hint"),
+        ("narrative", "story_application_validation:kk.panels[1].text:no_number_words"),
     ],
 )
 def test_story_failure_logs_only_safe_stage_path_and_rule(setup, caplog, mutation, diagnostic):
@@ -576,14 +591,14 @@ def test_story_failure_logs_only_safe_stage_path_and_rule(setup, caplog, mutatio
             if mutation == "schema":
                 story["kk"]["UNTRUSTED_FIELD"] = "UNTRUSTED_CONTENT"
             else:
-                story["kk"]["hints"][1] = "UNTRUSTED_CONTENT"
+                story["kk"]["panels"][1]["text"] = "Бізде үш алма бар"  # a leaked number
             return story
 
     images = DeterministicImages()
     with caplog.at_level("INFO", logger="app.worker"):
         asyncio.run(Worker(store, InvalidStory(), images, settings).run_once())
     assert diagnostic in caplog.text
-    assert "UNTRUSTED" not in caplog.text
+    assert "UNTRUSTED" not in caplog.text and "алма" not in caplog.text
     assert store.job(job_id).errorCode == "invalid_provider_output"
     assert images.calls == []
 

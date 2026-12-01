@@ -281,12 +281,45 @@ def boss_art_direction(scene: str, design: BossDesign | None) -> str:
     return " Keep this scene to the hero cast only. The story challenger is absent."
 
 
+def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
+    """Put the server's own text where the story must repeat it, instead of trusting the model.
+
+    The exercise, its hints and the exercise panel are fixed by the problem, panel ids and scenes
+    by the layout, so the model's copies are replaced (rewording them used to reject a good
+    story). Returns a new dict; anything malformed is left for validation to reject.
+    """
+    if not isinstance(raw, dict):
+        return raw
+    raw = {**raw}
+    for lang in ("ru", "kk"):
+        localized = raw.get(lang)
+        if not isinstance(localized, dict):
+            continue
+        localized = {**localized, "exercise": problem.prompt(lang), "hints": problem.hints(lang)}
+        panels = localized.get("panels")
+        if isinstance(panels, list) and len(panels) == len(scenes):
+            panels = [
+                {**panel, "id": index + 1, "scene": scenes[index]}
+                if isinstance(panel, dict)
+                else panel
+                for index, panel in enumerate(panels)
+            ]
+            if isinstance(panels[3], dict):
+                panels[3] = {**panels[3], "text": localized["exercise"]}
+                if presenter:
+                    panels[3]["speaker"] = presenter
+            localized["panels"] = panels
+        raw[lang] = localized
+    return raw
+
+
 def validate_story(
     raw: dict, problem: Problem, *, prepared: bool = False, require_boss: bool = False
 ) -> Story | PreparedStory:
+    scenes = SCENES if prepared else LIVE_SCENES
+    raw = trust_server_fields(raw, problem, scenes)
     story = (PreparedStory if prepared else Story).model_validate(raw)
     validate_boss_design(story, required=require_boss)
-    scenes = SCENES if prepared else LIVE_SCENES
     for lang in ("ru", "kk"):
         localized = getattr(story, lang)
         if localized.exercise != problem.prompt(lang):

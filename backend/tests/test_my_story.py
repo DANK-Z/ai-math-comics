@@ -189,10 +189,6 @@ def test_validation_accepts_student_names_that_look_like_number_words():
             "selected_hero",
         ),
         (
-            lambda s: [s[lang]["panels"][3].update(speaker="aruna") for lang in ("ru", "kk")],
-            "pifik_presents_exercise",
-        ),
-        (
             lambda s: [
                 p.update(speaker="aruna")
                 for lang in ("ru", "kk")
@@ -201,7 +197,6 @@ def test_validation_accepts_student_names_that_look_like_number_words():
             ],
             "student_hero_speaks",
         ),
-        (lambda s: s["kk"]["panels"][3].update(text="Басқа мәтін"), "exact_exercise_panel_text"),
     ],
 )
 def test_validation_rejects_unsafe_output(mutate, rule):
@@ -210,6 +205,21 @@ def test_validation_rejects_unsafe_output(mutate, rule):
     with pytest.raises(StoryRuleError) as error:
         validate_my_story(raw, problem(), options())
     assert error.value.rule == rule
+
+
+def test_the_server_puts_its_own_exercise_where_the_model_reworded_it():
+    raw = story_for(my_story_prompt(JobRequest.model_validate(REQUEST), problem(), prepared=False))
+    for lang in ("ru", "kk"):
+        raw[lang]["panels"][3].update(speaker="aruna", text="Пересказ задачи своими словами")
+        raw[lang]["exercise"] = "Своя версия задачи"
+        raw[lang]["hints"] = ["Своя подсказка", "Ещё одна"]
+    story = validate_my_story(raw, problem(), options())
+    for lang in ("ru", "kk"):
+        localized = getattr(story, lang)
+        assert localized.exercise == problem().prompt(lang)
+        assert localized.panels[3].text == problem().prompt(lang)
+        assert localized.panels[3].speaker == "pifik"
+        assert localized.hints == problem().hints(lang)
 
 
 def test_image_prompt_uses_style_and_setting_but_no_student_heroes_or_premise():
