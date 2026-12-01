@@ -162,7 +162,14 @@ def test_hero_ids_in_text_become_names():
 
 
 @pytest.mark.parametrize(
-    "text", ["бір нәрсе күтіп тұр", "Бір күні біз", "ойымызды біріктірейік", "біріккен команда"]
+    "text",
+    [
+        "бір нәрсе күтіп тұр",
+        "Бір күні біз",
+        "ойымызды біріктірейік",
+        "біріккен команда",
+        "бірігейік",
+    ],
 )
 def test_kazakh_article_bir_and_unite_are_not_numbers(text):
     assert NUMBER_WORDS.search(text) is None
@@ -173,3 +180,27 @@ def test_kazakh_article_bir_and_unite_are_not_numbers(text):
 )
 def test_counts_in_dialogue_are_still_numbers(text):
     assert NUMBER_WORDS.search(text) is not None
+
+
+@pytest.mark.parametrize("text", ["Бір-бірімізге көмектесейік", "Достар бір-біріне көмектесті"])
+def test_kazakh_each_other_is_not_a_number(text):
+    assert NUMBER_WORDS.search(text) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "fixed"), [("Аман болыңдар, dоstар.", "Аман болыңдар, достар."), ("оtыру", "отыру")]
+)
+def test_latin_slips_inside_kazakh_words_are_read_by_sound(text, fixed):
+    from app.story import cyrillic_fixes
+
+    assert cyrillic_fixes(text, "kk") == fixed
+
+
+def test_dana_in_latin_becomes_cyrillic():
+    from app.story import cyrillic_fixes
+
+    assert cyrillic_fixes("Dana: Вот она!", "ru") == "Дана: Вот она!"
+
+
+def test_bir_jerden_is_not_a_number():
+    assert NUMBER_WORDS.search("бәрін бір жерден бөлейік") is None

@@ -93,7 +93,7 @@ RULE_HELP = {
     "exact_exercise_panel_text": "Copy the exercise text into the fourth panel exactly as given, "
     "character for character, with nothing added or removed.",
     "cyrillic_narrative": "Write every narrative field, including names, in Cyrillic only, "
-    "with no Latin letters.",
+    "with no Latin letters: no variable x, no quoting the exercise or the hints in dialogue.",
 }
 
 

@@ -203,7 +203,7 @@ NUMBER_WORDS = re.compile(
     r"шест(?!ер[её]н|ерн)\w*|сем(?!ь[яеюи]|ей\b|ьям|ен|ян|еч)\w*|вос(?:ем|ьм)\w*|"
     r"девят\w*|десят\w*|двадц\w*|тридц\w*|сорок\w*|сот\w*|сто|"
     r"пол(?:овин|тора|утора)\w*|треть\w*|"
-    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге|дей\b|лес|ақ\b|еу|деңе|аз\b|неше|те\b|ік|\s+(?:нәрсе|күні|сәт|кезде|жерде)\b)\w*|"
+    r"тысяч\w*|миллион\w*|нөл\w*|(?<!бір-)бір(?!ге|дей\b|лес|ақ\b|еу|деңе|аз\b|неше|те\b|ік|іг|-бір|\s+(?:нәрсе|күні|сәт|кезде|жер\w*)\b)\w*|"
     r"екі\w*|үш(?!ін\b)\w*|төрт\w*|бес\w*|алты(?!н(?!ш))\w*|жеті(?!ст|п)\w*|сегіз\w*|тоғыз\w*|"
     r"он|жүз(?!у|іп|іңдер|еді|еміз|ген|етін)\w*|"
     r"жиырма\w*|отыз\w*|қырық\w*|елу\w*|алпыс\w*|жетпіс\w*|сексен\w*|тоқсан\w*|"
@@ -296,10 +296,19 @@ def boss_art_direction(scene: str, design: BossDesign | None) -> str:
     return " Keep this scene to the hero cast only. The story challenger is absent."
 
 
-LATIN_CAST = {"pifik": "Пифик", "aruna": "Аруна", "aldiyar": "Алдияр", "timur": "Тимур"}
+LATIN_CAST = {
+    "pifik": "Пифик",
+    "aruna": "Аруна",
+    "aldiyar": "Алдияр",
+    "timur": "Тимур",
+    "dana": "Дана",
+}
 LATIN_CAST_RE = re.compile(r"\b(" + "|".join(LATIN_CAST) + r")\b", re.IGNORECASE)
 # Latin letters that look like Cyrillic ones, slipped into a Cyrillic word by the model.
 LOOKALIKE = str.maketrans("aeopcxyAEOPCXKMHTB", "аеорсхуАЕОРСХКМНТВ")
+# Other Latin letters inside a Cyrillic word («dоstар», «оtыру») are a slip of the keyboard
+# layout: read them by sound.
+BY_SOUND = str.maketrans("bdfghjklmnqrstuvwzBDFGHJLNQRSUVWZ", "бдфгхжклмнқрстувузБДФГХЖЛНҚРСУВУЗ")
 MIXED_WORD = re.compile(r"\w*[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]\w*")
 
 
@@ -315,7 +324,7 @@ def cyrillic_fixes(text, lang: str):
     text = LATIN_CAST_RE.sub(lambda m: LATIN_CAST[m.group(1).lower()], text)
 
     def mend(match):
-        word = match.group(0).translate(LOOKALIKE)
+        word = match.group(0).translate(LOOKALIKE).translate(BY_SOUND)
         return word.replace("i", "і").replace("I", "І") if lang == "kk" else word
 
     return MIXED_WORD.sub(mend, text)
