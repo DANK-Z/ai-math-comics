@@ -129,3 +129,33 @@ def test_a_line_loses_its_speaker_name(text, names, left):
 
     known = {n.casefold() for n in (*LATIN_CAST.values(), *names)}
     assert without_speaker_prefix(text, known) == left
+
+
+def test_russian_he_is_not_kazakh_ten():
+    from app.story import StoryRuleError, validate_narrative
+
+    validate_narrative("Он нашёл тропинку к избушке.", "ru.panels[0].text")
+    validate_narrative("Он улыбнулся.", "boss_design.ru.farewell")
+    with pytest.raises(StoryRuleError):
+        validate_narrative("Бізде он алма бар.", "kk.panels[0].text")
+
+
+@pytest.mark.parametrize("text", ["пятно на карте", "за трибунами", "біргеміз!", "бірге жүрейік"])
+def test_more_everyday_words(text):
+    assert NUMBER_WORDS.search(text) is None
+
+
+def test_pyatnadtsat_is_still_a_number():
+    assert NUMBER_WORDS.search("пятнадцать") is not None
+
+
+def test_hero_ids_in_text_become_names():
+    from app.problems import Problem
+    from app.story import LIVE_SCENES, trust_server_fields
+
+    raw = {
+        "ru": {"title": "custom1 и лес", "panels": [{"text": "custom1 нашёл след"}] * 6},
+    }
+    fixed = trust_server_fields(raw, Problem(("2",), 3), LIVE_SCENES, aliases={"custom1": "Снежок"})
+    assert fixed["ru"]["title"] == "Снежок и лес"
+    assert fixed["ru"]["panels"][0]["text"] == "Снежок нашёл след"

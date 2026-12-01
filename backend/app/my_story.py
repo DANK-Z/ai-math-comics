@@ -248,6 +248,7 @@ def validate_my_story(
         LIVE_SCENES,
         presenter="pifik",
         names=(*CAST_NAMES.values(), *(hero.name for hero in options.customHeroes)),
+        aliases=custom_ids(options),
     )
     story = MyStory.model_validate(raw)
     validate_boss_design(story, required=require_boss)

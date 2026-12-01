@@ -194,14 +194,16 @@ class StoryRuleError(ValueError):
 # a family or a cogwheel is rejected: дверь (две), восторг/восход/восток (восемь), шестерёнка
 # (шесть), семья/семена (семь); бірақ "but" (бір), жетістік "success" and жетіп "reaching"
 # (жеті), жүзу "to swim" (жүз), алтын "gold" (алты); однажды, одинаково; біреу "someone",
-# бірдеңе "something", біраз "a little", бірнеше "several".
+# бірдеңе "something", біраз "a little", бірнеше "several"; пятно, трибуна; бірге and its
+# forms (біргеміз "we are together"). Kazakh «он» (ten) is the Russian «он» (he), so it counts
+# only in Kazakh text (see narrative_language).
 NUMBER_WORDS = re.compile(
     r"\b(?:нол\w*|нул\w*|один(?!аков)\w*|одн(?!ажды)\w*|едини\w*|два\w*|две(?!р)\w*|двух\w*|"
-    r"три\w*|тр[её]х\w*|дво[еи]\w*|тро[еи]\w*|четыр\w*|четвер\w*|пят\w*|"
+    r"три(?!бун)\w*|тр[её]х\w*|дво[еи]\w*|тро[еи]\w*|четыр\w*|четвер\w*|пят(?!н(?!адцат))\w*|"
     r"шест(?!ер[её]н|ерн)\w*|сем(?!ь[яеюи]|ей\b|ьям|ен|ян|еч)\w*|вос(?:ем|ьм)\w*|"
     r"девят\w*|десят\w*|двадц\w*|тридц\w*|сорок\w*|сот\w*|сто|"
     r"пол(?:овин|тора|утора)\w*|треть\w*|"
-    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге\b|дей\b|лес|ақ\b|еу|деңе|аз\b|неше|те\b)\w*|"
+    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге|дей\b|лес|ақ\b|еу|деңе|аз\b|неше|те\b)\w*|"
     r"екі\w*|үш(?!ін\b)\w*|төрт\w*|бес\w*|алты(?!н(?!ш))\w*|жеті(?!ст|п)\w*|сегіз\w*|тоғыз\w*|"
     r"он|жүз(?!у|іп|іңдер|еді|еміз|ген|етін)\w*|"
     r"жиырма\w*|отыз\w*|қырық\w*|елу\w*|алпыс\w*|жетпіс\w*|сексен\w*|тоқсан\w*|"
@@ -210,12 +212,24 @@ NUMBER_WORDS = re.compile(
 )
 
 
+def narrative_language(path: str) -> str | None:
+    """ "ru.panels[0].text" or "boss_design.kk.name" -> its language, if the path names one."""
+    parts = path.split(".")
+    return next((p for p in parts[:2] if p in ("ru", "kk")), None)
+
+
+def number_words(text: str, lang: str | None = None) -> list[str]:
+    """Number words in a text; the Russian pronoun «он» is not the Kazakh «он» (ten)."""
+    found = [m.group(0) for m in NUMBER_WORDS.finditer(text)]
+    return [w for w in found if not (lang == "ru" and w.casefold() == "он")]
+
+
 def validate_narrative(text: str, path: str, *, context: ContextId | None = None):
     if not re.search(r"[А-Яа-яӘәҒғҚқҢңӨөҰұҮүҺһІі]", text) or re.search(r"[A-Za-z]", text):
         raise StoryRuleError(path, "cyrillic_narrative")
     if any(c.isnumeric() or c in "/=⁄¼½¾⅓⅔%" for c in text):
         raise StoryRuleError(path, "no_numeric_characters_or_math_symbols")
-    if NUMBER_WORDS.search(text):
+    if number_words(text, narrative_language(path)):
         raise StoryRuleError(path, "no_number_words")
     if context and context != "pizza" and PIZZA_WORD.search(text):
         raise StoryRuleError(path, "use_selected_resource")
@@ -318,7 +332,13 @@ def without_speaker_prefix(text, names):
 
 
 def trust_server_fields(
-    raw, problem, scenes, *, presenter: str | None = None, names: tuple[str, ...] = ()
+    raw,
+    problem,
+    scenes,
+    *,
+    presenter: str | None = None,
+    names: tuple[str, ...] = (),
+    aliases: dict[str, str] | None = None,
 ):
     """Put the server's own text where the story must repeat it, instead of trusting the model.
 
@@ -328,6 +348,13 @@ def trust_server_fields(
     new dict; anything malformed is left for validation to reject.
     """
     names = {n.casefold() for n in (*LATIN_CAST.values(), *names)}
+    alias = re.compile(r"\b(" + "|".join(map(re.escape, aliases)) + r")\b") if aliases else None
+
+    def fix(text, lang):
+        if alias is not None and isinstance(text, str):
+            text = alias.sub(lambda m: aliases[m.group(1)], text)  # «custom1» -> the hero's name
+        return cyrillic_fixes(text, lang)
+
     if not isinstance(raw, dict):
         return raw
     raw = {**raw}
@@ -336,7 +363,7 @@ def trust_server_fields(
         if not isinstance(localized, dict):
             continue
         localized = {**localized, "exercise": problem.prompt(lang), "hints": problem.hints(lang)}
-        localized["title"] = cyrillic_fixes(localized.get("title"), lang)
+        localized["title"] = fix(localized.get("title"), lang)
         panels = localized.get("panels")
         if isinstance(panels, list) and len(panels) == len(scenes):
             panels = [
@@ -344,7 +371,7 @@ def trust_server_fields(
                     **panel,
                     "id": index + 1,
                     "scene": scenes[index],
-                    "text": without_speaker_prefix(cyrillic_fixes(panel.get("text"), lang), names),
+                    "text": without_speaker_prefix(fix(panel.get("text"), lang), names),
                 }
                 if isinstance(panel, dict)
                 else panel
@@ -361,7 +388,7 @@ def trust_server_fields(
         design = {**design}
         for lang in ("ru", "kk"):
             if isinstance(design.get(lang), dict):
-                design[lang] = {k: cyrillic_fixes(v, lang) for k, v in design[lang].items()}
+                design[lang] = {k: fix(v, lang) for k, v in design[lang].items()}
         raw["boss_design"] = design
     return raw
 
