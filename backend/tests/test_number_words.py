@@ -82,3 +82,34 @@ def test_a_retry_explains_the_broken_rule():
             "previous_attempt_rejected"
         ]
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "lang", "fixed"),
+    [
+        ("Aruna, смотри!", "ru", "Аруна, смотри!"),
+        ("Pifik бізге көмектеседі", "kk", "Пифик бізге көмектеседі"),
+        ("бiз келдiк", "kk", "біз келдік"),  # Latin i inside Kazakh words
+        ("Пoмoги", "ru", "Помоги"),  # Latin o inside a Russian word
+        ("Look cottages", "kk", "Look cottages"),  # real Latin words stay, to be rejected
+    ],
+)
+def test_latin_look_alikes_and_cast_names_are_mended(text, lang, fixed):
+    from app.story import cyrillic_fixes
+
+    assert cyrillic_fixes(text, lang) == fixed
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Однажды утром",
+        "поделим одинаково",
+        "біреу келді",
+        "бірдеңе бар",
+        "біраз күттік",
+        "бірнеше дос",
+    ],
+)
+def test_everyday_one_words_are_allowed(text):
+    assert NUMBER_WORDS.search(text) is None

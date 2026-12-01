@@ -193,14 +193,15 @@ class StoryRuleError(ValueError):
 # Everyday words that only share a root with a number are allowed, or every comic about a door,
 # a family or a cogwheel is rejected: дверь (две), восторг/восход/восток (восемь), шестерёнка
 # (шесть), семья/семена (семь); бірақ "but" (бір), жетістік "success" and жетіп "reaching"
-# (жеті), жүзу "to swim" (жүз), алтын "gold" (алты).
+# (жеті), жүзу "to swim" (жүз), алтын "gold" (алты); однажды, одинаково; біреу "someone",
+# бірдеңе "something", біраз "a little", бірнеше "several".
 NUMBER_WORDS = re.compile(
-    r"\b(?:нол\w*|нул\w*|один\w*|одн\w*|едини\w*|два\w*|две(?!р)\w*|двух\w*|"
+    r"\b(?:нол\w*|нул\w*|один(?!аков)\w*|одн(?!ажды)\w*|едини\w*|два\w*|две(?!р)\w*|двух\w*|"
     r"три\w*|тр[её]х\w*|дво[еи]\w*|тро[еи]\w*|четыр\w*|четвер\w*|пят\w*|"
     r"шест(?!ер[её]н|ерн)\w*|сем(?!ь[яеюи]|ей\b|ьям|ен|ян|еч)\w*|вос(?:ем|ьм)\w*|"
     r"девят\w*|десят\w*|двадц\w*|тридц\w*|сорок\w*|сот\w*|сто|"
     r"пол(?:овин|тора|утора)\w*|треть\w*|"
-    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге\b|дей\b|лес|ақ\b)\w*|"
+    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге\b|дей\b|лес|ақ\b|еу|деңе|аз\b|неше|те\b)\w*|"
     r"екі\w*|үш(?!ін\b)\w*|төрт\w*|бес\w*|алты(?!н(?!ш))\w*|жеті(?!ст|п)\w*|сегіз\w*|тоғыз\w*|"
     r"он|жүз(?!у|іп|іңдер|еді|еміз|ген|етін)\w*|"
     r"жиырма\w*|отыз\w*|қырық\w*|елу\w*|алпыс\w*|жетпіс\w*|сексен\w*|тоқсан\w*|"
@@ -281,6 +282,31 @@ def boss_art_direction(scene: str, design: BossDesign | None) -> str:
     return " Keep this scene to the hero cast only. The story challenger is absent."
 
 
+LATIN_CAST = {"pifik": "Пифик", "aruna": "Аруна", "aldiyar": "Алдияр", "timur": "Тимур"}
+LATIN_CAST_RE = re.compile(r"\b(" + "|".join(LATIN_CAST) + r")\b", re.IGNORECASE)
+# Latin letters that look like Cyrillic ones, slipped into a Cyrillic word by the model.
+LOOKALIKE = str.maketrans("aeopcxyAEOPCXKMHTB", "аеорсхуАЕОРСХКМНТВ")
+MIXED_WORD = re.compile(r"\w*[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі]\w*")
+
+
+def cyrillic_fixes(text, lang: str):
+    """Write the cast's names in Cyrillic and mend Latin look-alikes inside Cyrillic words.
+
+    The models sometimes write «Aruna» or a Latin «i» inside a Kazakh word; the meaning is
+    clear, so the server fixes the letters instead of rejecting the story. Real Latin words
+    are left as they are, for validation to reject.
+    """
+    if not isinstance(text, str):
+        return text
+    text = LATIN_CAST_RE.sub(lambda m: LATIN_CAST[m.group(1).lower()], text)
+
+    def mend(match):
+        word = match.group(0).translate(LOOKALIKE)
+        return word.replace("i", "і").replace("I", "І") if lang == "kk" else word
+
+    return MIXED_WORD.sub(mend, text)
+
+
 def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
     """Put the server's own text where the story must repeat it, instead of trusting the model.
 
@@ -296,10 +322,16 @@ def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
         if not isinstance(localized, dict):
             continue
         localized = {**localized, "exercise": problem.prompt(lang), "hints": problem.hints(lang)}
+        localized["title"] = cyrillic_fixes(localized.get("title"), lang)
         panels = localized.get("panels")
         if isinstance(panels, list) and len(panels) == len(scenes):
             panels = [
-                {**panel, "id": index + 1, "scene": scenes[index]}
+                {
+                    **panel,
+                    "id": index + 1,
+                    "scene": scenes[index],
+                    "text": cyrillic_fixes(panel.get("text"), lang),
+                }
                 if isinstance(panel, dict)
                 else panel
                 for index, panel in enumerate(panels)
@@ -310,6 +342,13 @@ def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
                     panels[3]["speaker"] = presenter
             localized["panels"] = panels
         raw[lang] = localized
+    design = raw.get("boss_design")
+    if isinstance(design, dict):
+        design = {**design}
+        for lang in ("ru", "kk"):
+            if isinstance(design.get(lang), dict):
+                design[lang] = {k: cyrillic_fixes(v, lang) for k, v in design[lang].items()}
+        raw["boss_design"] = design
     return raw
 
 

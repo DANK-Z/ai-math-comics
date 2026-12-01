@@ -61,7 +61,9 @@ def test_the_gateway_is_used_only_when_configured():
             return moderator
 
     assert asyncio.run(build(Settings())) is None
-    configured = Settings(gateway_url="https://gateway.example/v1", gateway_key="secret-gateway-key")
+    configured = Settings(
+        gateway_url="https://gateway.example/v1", gateway_key="secret-gateway-key"
+    )
     provider = asyncio.run(build(configured))
     assert provider.http.settings.text_model == "openai/gpt-oss-safeguard-20b"
     assert provider.http.settings.api_base_url == "https://gateway.example/v1"
