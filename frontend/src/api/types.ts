@@ -374,9 +374,24 @@ export interface TopicMastery {
   tried: number
 }
 
+/** Problems where a student saw the hint (one wrong answer): solved then, or the solution shown. */
+export interface HintStats {
+  given: number
+  solvedAfter: number
+  revealed: number
+}
+
 export interface ClassMastery {
   topics: BattleTopic[]
   students: { id: number; name: string; topics: Partial<Record<BattleTopic, MasteryLevel | 'tried'>> }[]
+  hints: HintStats
+  hintsByTopic: (HintStats & { topic: BattleTopic })[]
+}
+
+/** The parent's view: the child's levels by topic and the review queue. */
+export interface ChildMastery {
+  topics: TopicMastery[]
+  repeat: RepeatStatus
 }
 
 /** The skill a student missed most in recent boss fights. */
@@ -786,6 +801,7 @@ export interface AccountApi {
   startRepeat(lang: Lang): Promise<PracticeTask>
   myMastery(signal?: AbortSignal): Promise<TopicMastery[]>
   classMastery(classId: number, signal?: AbortSignal): Promise<ClassMastery>
+  childMastery(childId: number, signal?: AbortSignal): Promise<ChildMastery>
   weakSpot(signal?: AbortSignal): Promise<WeakSpot | null>
   challenges(childId: number, signal?: AbortSignal): Promise<Challenge[]>
   setChallenge(childId: number, body: { kind: ChallengeKind; topic?: 'equations' | 'fractions' | null; target: number; reward: string }): Promise<Challenge>

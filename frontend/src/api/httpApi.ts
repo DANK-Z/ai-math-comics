@@ -1,6 +1,6 @@
 import { authToken } from './authToken'
 import { ApiError } from './errors'
-import type { BattleAnswerResult, BattleBoard, ClassMastery, Leaderboard, PracticeReport, PracticeResult, PracticeTask, RepeatStatus, StudentBattle, StudentCredentials, TopicMastery, WeakSpot } from './types'
+import type { BattleAnswerResult, BattleBoard, ChildMastery, ClassMastery, Leaderboard, PracticeReport, PracticeResult, PracticeTask, RepeatStatus, StudentBattle, StudentCredentials, TopicMastery, WeakSpot } from './types'
 import type { ItemLore, VoiceAnswerKind } from './types'
 import type { Benchmark, Challenge, DuelState, MessageThread, PracticeCalendar, PrepResult, PrepTest, SeasonEvent, TeacherTaskItem, StudentCard, ClassSummary, DailyResult, DailyTask, HomeworkItem, LessonBoard, LessonReport, MyHomework, ReviewItem, StudentLesson } from './types'
 import type { Billing, ChildSummary, PraiseCard } from './types'
@@ -246,6 +246,9 @@ export function createHttpApi(baseUrl: string): Api & AccountApi & {
     },
     classMastery(classId, signal) {
       return request<ClassMastery>(`/api/teacher/classes/${classId}/mastery`, { signal })
+    },
+    childMastery(childId, signal) {
+      return request<ChildMastery>(`/api/parent/children/${childId}/mastery`, { signal })
     },
     createStudents(classId, names) {
       return request<StudentCredentials[]>(`/api/teacher/classes/${classId}/students`, { method: 'POST', body: JSON.stringify({ names }) })

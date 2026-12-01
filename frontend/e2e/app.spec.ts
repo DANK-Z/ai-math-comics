@@ -362,3 +362,12 @@ test('a drill explains after a mistake, shows the solution after two and schedul
   await page.goto('/#/practice/repeat')
   await expect(page.getByText(/Сейчас повторять нечего/)).toBeVisible()
 })
+
+test('the teacher gives a drill from the skill map and sees whether hints help', async ({ page }) => {
+  await seed(page, 'teacher')
+  await page.goto('/#/teacher/class/1')
+  await expect(page.getByRole('heading', { name: 'Карта навыков по учебнику' })).toBeVisible()
+  await expect(page.getByText(/После подсказки решили сами \d+ из \d+ задач/)).toBeVisible()
+  await page.getByRole('button', { name: 'Дать · 1' }).first().click()
+  await expect(page.getByText('✓ выдано')).toBeVisible()
+})

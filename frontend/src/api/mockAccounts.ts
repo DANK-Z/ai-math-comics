@@ -43,7 +43,7 @@ interface MockState {
   homework?: MockHomework[]
   practiceDone?: PracticeDone[]
   /** Every closed drill problem: mastery by topic and level. */
-  practiceLog?: { userId: number; topic: BattleTopic; level: 'A' | 'B' | 'C' | null; clean: boolean }[]
+  practiceLog?: { userId: number; topic: BattleTopic; level: 'A' | 'B' | 'C' | null; clean: boolean; hinted?: boolean; revealed?: boolean }[]
   /** Mistakes that come back after 1, 3 and 7 days. */
   repeat?: { id: string; userId: number; topic: BattleTopic; level: 'A' | 'B' | 'C' | null; stage: number; due: number; done?: boolean }[]
   /** Board lobbies: when each student last looked at a battle or lesson. */
@@ -249,7 +249,7 @@ function masteryOf(log: NonNullable<MockState['practiceLog']>) {
 }
 
 function closePractice(state: MockState, userId: number, closed: ClosedPractice) {
-  ;(state.practiceLog ??= []).push({ userId, topic: closed.topic, level: closed.level, clean: !closed.misses && !closed.revealed })
+  ;(state.practiceLog ??= []).push({ userId, topic: closed.topic, level: closed.level, clean: !closed.misses && !closed.revealed, hinted: closed.misses > 0, revealed: closed.revealed })
   const repeat = (state.repeat ??= [])
   if (closed.reviewItem) {
     const item = repeat.find((r) => r.id === closed.reviewItem)
@@ -1038,7 +1038,29 @@ export const mockAccounts: AccountApi = {
         topics: Object.fromEntries(demoTopics.flatMap((t, j) => ((i + j) % 5 === 4 ? [] : [[t, marks[(i * 3 + j) % marks.length]]]))),
       }))
       const seen = new Set(rows.flatMap((r) => Object.keys(r.topics)))
-      return { topics: MASTERY_ORDER.filter((t) => seen.has(t)), students: rows }
+      // Hints: from this browser's drills, plus a demo class's worth so the numbers mean something.
+      const real = (state.practiceLog ?? []).filter((e) => pupils.some((u) => u.id === e.userId) && e.hinted)
+      const demoHints: Partial<Record<BattleTopic, [number, number]>> = { addfractions: [14, 9], decimalops: [11, 8], jointwork: [9, 4], fractionof: [6, 5] }
+      const hintsByTopic = MASTERY_ORDER.flatMap((topic) => {
+        const mine = real.filter((e) => e.topic === topic)
+        const [given, solved] = demoHints[topic] ?? [0, 0]
+        const g = given + mine.length
+        if (!g) return []
+        const solvedAfter = solved + mine.filter((e) => e.clean === false && !e.revealed).length
+        return [{ topic, given: g, solvedAfter, revealed: g - solvedAfter }]
+      })
+      const hints = hintsByTopic.reduce((a, h) => ({ given: a.given + h.given, solvedAfter: a.solvedAfter + h.solvedAfter, revealed: a.revealed + h.revealed }), { given: 0, solvedAfter: 0, revealed: 0 })
+      return { topics: MASTERY_ORDER.filter((t) => seen.has(t)), students: rows, hints, hintsByTopic }
+    })
+  },
+  childMastery(childId) {
+    return later(() => {
+      const state = load()
+      const user = parentOf(state)
+      linkedChild(state, user.id, childId)
+      const open = (state.repeat ?? []).filter((r) => r.userId === childId && !r.done)
+      const due = open.filter((r) => r.due <= Date.now()).length
+      return { topics: masteryOf((state.practiceLog ?? []).filter((e) => e.userId === childId)), repeat: { due, upcoming: open.length - due } }
     })
   },
   createStudents(classId, names) {

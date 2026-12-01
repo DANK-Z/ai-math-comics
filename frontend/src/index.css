@@ -55,6 +55,10 @@ html {
   --color-violet-50: #251d4a;
   --color-amber-600: #fbbf24;
   --color-amber-900: #fde68a;
+  --color-orange-50: #3a2412;
+  --color-orange-100: #4a2c14;
+  --color-orange-700: #fdba74;
+  --color-orange-800: #fed7aa;
   --color-stone-100: #262c4d;
 }
 :root[data-theme='dark'] .site-bg {
@@ -76,6 +80,8 @@ html {
 }
 /* Light hard-coded tints. */
 :root[data-theme='dark'] [class*='bg-[#fff2bd]'] { background: #3d3414; }
+/* Calendar days stay yellow at night: keep their numbers dark. */
+:root[data-theme='dark'] :is([class*='bg-[#fff1b8]'], [class*='bg-[#ffc83d]']) { color: #1d2766; }
 :root[data-theme='dark'] [class*='bg-[linear-gradient(120deg,#d9f2e6'],
 :root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#ffe4ec'],
 :root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#fff4d1'],

@@ -5,6 +5,7 @@ import { accounts, isAbortError, type Billing, type ChildSummary, type Lang, typ
 import { CoinPacks, FamilyPlanCard } from './ParentBilling'
 import { PRAISE } from './ParentCards'
 import { ParentSummary } from './ParentSummary'
+import { ChildSkills } from './ChildSkills'
 import { ChildChallenges, PeerBenchmark, PracticeCalendarCard, WeeklyLine } from './ParentMotivation'
 import { useAccount } from '../account'
 import { ACCOUNT_COPY, skillCopy } from '../accountCopy'
@@ -151,6 +152,7 @@ function ChildCard({ child, lang, billing, onChange, onPaid, onRemove }: {
       </section>
 
       <ParentSummary child={child} lang={lang} />
+      <ChildSkills childId={child.id} childName={child.name.split(' ')[0]} lang={lang} />
       <PracticeCalendarCard childId={child.id} childName={child.name.split(' ')[0]} lang={lang} />
       <PeerBenchmark childId={child.id} lang={lang} />
       </div>

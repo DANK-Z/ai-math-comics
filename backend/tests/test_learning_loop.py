@@ -140,3 +140,43 @@ def test_consent_is_recorded_by_who_gave_it(env):
     assert found["aruna"] == ("self", "2026-12")
     assert found["dana"] == ("parent", "2026-12")
     assert found["aigul@school.kz"][0] == found["mama@family.kz"][0] == "self"
+
+
+def test_hint_stats_and_the_parent_view(env, monkeypatch):
+    from test_accounts import make_class, teacher
+    from test_family import parent
+
+    _, client = env
+    monkeypatch.setattr(practice, "make_problem", lambda *a, **k: ROBOTS)
+    token = teacher(client)
+    school_class = make_class(client, token)
+    kid = student(client, "aruna", "Аруна", school_class["code"])
+    task = start(client, kid).json()
+    answer(client, kid, task["id"], "3")  # hint...
+    task = answer(client, kid, task["id"], "2 2/5")["next"]  # ...then solved
+    answer(client, kid, task["id"], "3")
+    task = answer(client, kid, task["id"], "4")["next"]  # needed the solution
+    answer(client, kid, task["id"], "2 2/5")  # clean
+    answer(client, kid, start(client, kid).json()["id"], "1")  # a hint, still open: not counted
+
+    mastery = client.get(
+        f"/api/teacher/classes/{school_class['id']}/mastery", headers=auth(token)
+    ).json()
+    assert mastery["hints"] == {"given": 2, "solvedAfter": 1, "revealed": 1}
+    assert mastery["hintsByTopic"] == [
+        {"topic": "jointwork", "given": 2, "solvedAfter": 1, "revealed": 1}
+    ]
+
+    code = client.get("/api/me/family-code", headers=auth(kid)).json()["code"]
+    mama = parent(client)
+    child = client.post("/api/parent/children", json={"code": code}, headers=auth(mama)).json()
+    seen = client.get(f"/api/parent/children/{child['id']}/mastery", headers=auth(mama)).json()
+    assert seen["topics"][0]["topic"] == "jointwork" and seen["topics"][0]["tried"] == 5
+    assert seen["repeat"] == {"due": 0, "upcoming": 2}
+    stranger = parent(client, "other@family.kz")
+    assert (
+        client.get(
+            f"/api/parent/children/{child['id']}/mastery", headers=auth(stranger)
+        ).status_code
+        == 404
+    )
