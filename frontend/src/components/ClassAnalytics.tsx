@@ -7,6 +7,7 @@ import { printMeetingReport } from '../meetingReport'
 import { CARD } from './AuthScreen'
 import { ReviewBattleButton } from './ClassBattle'
 import { HOMEWORK_CHANGED } from './LessonReports'
+import { MasteryHeatmap } from './MasteryHeatmap'
 import { StudentCardDialog } from './StudentCardDialog'
 
 // «Аналитика» of a class as one story: the main thing of the period with what to do about it,
@@ -359,6 +360,8 @@ export function ClassAnalytics({ classId, className, lang, details }: { classId:
               </ul>
             </div>
           </div>
+
+          <MasteryHeatmap classId={classId} lang={lang} />
 
           <details className="mt-4 rounded-xl border-2 border-ink/20 p-2 print:block">
             <summary className="cursor-pointer font-black text-ink print:list-none">{copy.table}</summary>

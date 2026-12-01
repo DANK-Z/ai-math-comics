@@ -1,6 +1,6 @@
 import { authToken } from './authToken'
 import { ApiError } from './errors'
-import type { BattleAnswerResult, BattleBoard, Leaderboard, PracticeReport, PracticeResult, PracticeTask, StudentBattle, StudentCredentials, WeakSpot } from './types'
+import type { BattleAnswerResult, BattleBoard, ClassMastery, Leaderboard, PracticeReport, PracticeResult, PracticeTask, RepeatStatus, StudentBattle, StudentCredentials, TopicMastery, WeakSpot } from './types'
 import type { ItemLore, VoiceAnswerKind } from './types'
 import type { Benchmark, Challenge, DuelState, MessageThread, PracticeCalendar, PrepResult, PrepTest, SeasonEvent, TeacherTaskItem, StudentCard, ClassSummary, DailyResult, DailyTask, HomeworkItem, LessonBoard, LessonReport, MyHomework, ReviewItem, StudentLesson } from './types'
 import type { Billing, ChildSummary, PraiseCard } from './types'
@@ -234,6 +234,18 @@ export function createHttpApi(baseUrl: string): Api & AccountApi & {
     },
     answerPractice(body) {
       return request<PracticeResult>('/api/me/practice/answer', { method: 'POST', body: JSON.stringify(body) })
+    },
+    repeatStatus(signal) {
+      return request<RepeatStatus>('/api/me/repeat', { signal })
+    },
+    startRepeat(lang) {
+      return request<PracticeTask>('/api/me/repeat', { method: 'POST', body: JSON.stringify({ lang }) })
+    },
+    myMastery(signal) {
+      return request<TopicMastery[]>('/api/me/mastery', { signal })
+    },
+    classMastery(classId, signal) {
+      return request<ClassMastery>(`/api/teacher/classes/${classId}/mastery`, { signal })
     },
     createStudents(classId, names) {
       return request<StudentCredentials[]>(`/api/teacher/classes/${classId}/students`, { method: 'POST', body: JSON.stringify({ names }) })

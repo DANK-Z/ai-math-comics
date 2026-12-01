@@ -4,6 +4,7 @@ import { useAccount } from '../account'
 import { ACCOUNT_COPY } from '../accountCopy'
 import { peekAfterLogin } from '../afterLogin'
 import { SECTION_HREFS } from '../route'
+import { PRIVACY_HREF } from './PrivacyScreen'
 
 // Sign-in and sign-up for students (login + password) and teachers (e-mail + password).
 
@@ -29,7 +30,29 @@ export function errorKey(e: unknown): string {
   return 'network'
 }
 
-type Field = 'displayName' | 'login' | 'email' | 'password' | 'classCode'
+type Field = 'displayName' | 'login' | 'email' | 'password' | 'classCode' | 'consent'
+
+/** The required «I agree» box: who gives consent for a child's data depends on who signs up. */
+const CONSENT = {
+  ru: {
+    student: 'Мой родитель знает, что я регистрируюсь, и согласен с',
+    teacher: 'Я согласен(на) с политикой и подтверждаю, что школа получила согласие родителей учеников, которых я добавлю в класс. См.',
+    parent: 'Я согласен(на) на обработку моих данных и данных моего ребёнка по',
+    link: 'политикой конфиденциальности',
+    linkParent: 'политике конфиденциальности',
+    linkTeacher: 'политику конфиденциальности',
+    required: 'Отметь согласие, чтобы зарегистрироваться.',
+  },
+  kk: {
+    student: 'Ата-анам тіркелетінімді біледі және келіседі:',
+    teacher: 'Саясатпен келісемін және мектеп сыныпқа қосатын оқушыларымның ата-аналарынан келісім алғанын растаймын. Қараңыз:',
+    parent: 'Менің және баламның деректерін өңдеуге келісемін:',
+    link: 'құпиялылық саясаты',
+    linkParent: 'құпиялылық саясаты',
+    linkTeacher: 'құпиялылық саясаты',
+    required: 'Тіркелу үшін келісімді белгіле.',
+  },
+} as const
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={id} className="mt-1 text-sm font-bold text-rose-700">{message}</p> : null
@@ -43,6 +66,8 @@ export function AuthScreen({ lang }: { lang: Lang }) {
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
   const [role, setRole] = useState<'student' | 'teacher' | 'parent'>('student')
   const [values, setValues] = useState({ displayName: '', login: '', email: '', password: '', classCode: '' })
+  const [consent, setConsent] = useState(false)
+  const agree = CONSENT[lang]
   const [invalid, setInvalid] = useState<Partial<Record<Field, string>>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -56,6 +81,7 @@ export function AuthScreen({ lang }: { lang: Lang }) {
       if (role === 'student' && !LOGIN.test(values.login.trim().toLowerCase())) errors.login = c.loginHint
       if (role !== 'student' && !EMAIL.test(values.email.trim().toLowerCase())) errors.email = c.errors.validation
       if (values.password.length < 8) errors.password = c.passwordHint
+      if (!consent) errors.consent = agree.required
     } else {
       if (!values.login.trim()) errors.login = c.errors.validation
       if (!values.password) errors.password = c.passwordHint
@@ -84,10 +110,11 @@ export function AuthScreen({ lang }: { lang: Lang }) {
                 password: values.password,
                 displayName: values.displayName.trim(),
                 ...(values.classCode.trim() ? { classCode: values.classCode.trim() } : {}),
+                consent,
               })
             : role === 'parent'
-              ? await account.signUpParent({ email: values.email.trim(), password: values.password, displayName: values.displayName.trim() })
-              : await account.signUpTeacher({ email: values.email.trim(), password: values.password, displayName: values.displayName.trim() })
+              ? await account.signUpParent({ email: values.email.trim(), password: values.password, displayName: values.displayName.trim(), consent })
+              : await account.signUpTeacher({ email: values.email.trim(), password: values.password, displayName: values.displayName.trim(), consent })
       const back = user.role === 'student' ? peekAfterLogin() : null
       window.location.hash = back ?? (user.role === 'teacher' ? SECTION_HREFS.teacher : user.role === 'parent' ? SECTION_HREFS.parent : SECTION_HREFS.map)
     } catch (err) {
@@ -103,7 +130,7 @@ export function AuthScreen({ lang }: { lang: Lang }) {
     }
   }
 
-  function input(field: Field, label: string, props: { type?: string; hint?: string; autoComplete?: string; maxLength?: number; placeholder?: string } = {}) {
+  function input(field: Exclude<Field, 'consent'>, label: string, props: { type?: string; hint?: string; autoComplete?: string; maxLength?: number; placeholder?: string } = {}) {
     const fieldId = `${id}-${field}`
     const message = invalid[field]
     const describedBy = [props.hint ? `${fieldId}-hint` : '', message ? `${fieldId}-error` : ''].filter(Boolean).join(' ') || undefined
@@ -156,6 +183,29 @@ export function AuthScreen({ lang }: { lang: Lang }) {
           {mode === 'signUp' && role !== 'student' && input('email', c.email, { type: 'email', autoComplete: 'email', maxLength: 254 })}
           {input('password', c.password, { type: 'password', hint: mode === 'signUp' ? c.passwordHint : undefined, autoComplete: mode === 'signIn' ? 'current-password' : 'new-password', maxLength: 72 })}
           {mode === 'signUp' && role === 'student' && input('classCode', c.classCode, { hint: c.classCodeHint, maxLength: 32, placeholder: 'KOKSH-5A-2026' })}
+
+          {mode === 'signUp' && (
+            <div>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-ink/25 bg-cream px-3 py-2 text-sm leading-snug font-semibold text-ink/90 has-aria-invalid:border-rose-600 has-aria-invalid:bg-rose-50">
+                <input
+                  type="checkbox"
+                  name="consent"
+                  checked={consent}
+                  onChange={(e) => { setConsent(e.target.checked); setInvalid((v) => ({ ...v, consent: undefined })) }}
+                  aria-invalid={!!invalid.consent || undefined}
+                  aria-describedby={invalid.consent ? `${id}-consent-error` : undefined}
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand,#2563eb)]"
+                />
+                <span>
+                  {agree[role]}{' '}
+                  <a href={PRIVACY_HREF} target="_blank" rel="noopener" className="font-black text-brand-dark underline decoration-2 underline-offset-2">
+                    {role === 'parent' ? agree.linkParent : role === 'teacher' ? agree.linkTeacher : agree.link}
+                  </a>.
+                </span>
+              </label>
+              <FieldError id={`${id}-consent-error`} message={invalid.consent} />
+            </div>
+          )}
 
           {error && <p role="alert" className="rounded-xl border-2 border-rose-600 bg-rose-50 px-3 py-2 font-bold text-rose-900">{error}</p>}
           <button type="submit" disabled={busy} className={PRIMARY}>

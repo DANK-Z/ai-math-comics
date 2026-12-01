@@ -11,7 +11,7 @@ import math
 import secrets
 import uuid
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from fractions import Fraction
 from typing import Annotated, Literal
 
@@ -21,9 +21,11 @@ from sqlalchemy import func, select
 
 from .answers import parse_equation_answer
 from .auth import Session, current_student
-from .db import AnalyticsLog, PracticeTask, User
+from .db import AnalyticsLog, PracticeTask, ReviewItem, User
 from .problems import EquationProblem, Problem, choose_problem, problem_from_dict
 from .schemas import JobRequest, Language
+from .solutions import hint as solution_hint
+from .solutions import steps as solution_steps
 from .stories import STORY_TOPICS, make_story, story_from_stored
 
 Topic = Literal[
@@ -61,7 +63,6 @@ DAILY_TOPICS: tuple[str, ...] = TOPICS[:5]
 # The newer topics fill textbook gaps (grade 5: § 21–25, § 35–41; grade 6: § 9–31);
 # difficulty picks their step: basic, intermediate, advanced.
 STEPPED_TOPICS = frozenset(TOPICS[5:])
-STEPS = ("basic", "basic", "intermediate", "intermediate", "advanced")
 AnswerFormat = Literal["fraction", "decimal", "whole-number", "signed"]
 Difficulty = Literal["basic", "intermediate", "advanced"]
 
@@ -561,6 +562,14 @@ class PracticeTaskOut(BaseModel):
     answerFormat: AnswerFormat
     number: int
     total: int
+    level: Literal["A", "B", "C"] | None = None
+    review: bool = False
+
+
+class ReviewStart(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    lang: Language
 
 
 class PracticeStart(BaseModel):
@@ -585,6 +594,9 @@ class PracticeResult(BaseModel):
     solved: int
     total: int
     next: PracticeTaskOut | None = None
+    # After the first wrong answer: the way to the answer; after the second: the whole solution.
+    steps: list[str] | None = None
+    revealed: bool = False
 
 
 class WeakSpot(BaseModel):
@@ -593,43 +605,99 @@ class WeakSpot(BaseModel):
     mistakes: int
 
 
+class ReviewStatus(BaseModel):
+    due: int
+    upcoming: int
+
+
 FEEDBACK = {
     "ru": {
         "correct": "Верно! Следующая задача.",
         "done": "Верно! Тренировка пройдена — тема закреплена.",
         "incorrect": "Пока неверно. Проверь вычисления и попробуй ещё раз.",
+        "hint": "Пока неверно. Вот как решать — допиши ответ сам:",
+        "revealed": "Разберём решение. Дальше — новая задача.",
+        "revealed_done": "Разберём решение. Тренировка пройдена.",
         "invalid": "Запиши ответ числом или дробью, например 12, 3/4 или 4,2.",
     },
     "kk": {
         "correct": "Дұрыс! Келесі есеп.",
         "done": "Дұрыс! Жаттығу аяқталды — тақырып бекітілді.",
         "incorrect": "Әзірге дұрыс емес. Есебіңді тексеріп, қайта көр.",
+        "hint": "Әзірге дұрыс емес. Былай шешеміз — жауабын өзің жаз:",
+        "revealed": "Шешімін талдайық. Әрі қарай — жаңа есеп.",
+        "revealed_done": "Шешімін талдайық. Жаттығу аяқталды.",
         "invalid": "Жауапты санмен немесе бөлшекпен жаз, мысалы 12, 3/4 немесе 4,2.",
     },
 }
 
+# ---- levels and spaced review --------------------------------------------------------------
 
-def task_out(task: PracticeTask, lang: Language) -> PracticeTaskOut:
+LEVELS = ("A", "B", "C")
+LEVEL_STEP = {"A": "basic", "B": "intermediate", "C": "advanced"}
+REVIEW_DAYS = (1, 3, 7)  # a missed problem's topic comes back after 1, 3 and 7 days
+REVIEW_RUN = 5
+
+
+def next_level(level: str | None, misses: int, revealed: bool) -> str | None:
+    """Up after a clean answer, down after the solution had to be shown, same otherwise."""
+    if level is None:
+        return None
+    i = LEVELS.index(level)
+    if revealed:
+        return LEVELS[max(0, i - 1)]
+    if misses == 0:
+        return LEVELS[min(len(LEVELS) - 1, i + 1)]
+    return level
+
+
+def today() -> date:
+    return (datetime.now(UTC) + timedelta(hours=5)).date()  # Kazakhstan time
+
+
+async def run_total(session, task: PracticeTask) -> int:
+    if not task.run_id.startswith("review-"):
+        return PRACTICE_LENGTH
+    return await session.scalar(
+        select(func.count()).select_from(PracticeTask).where(PracticeTask.run_id == task.run_id)
+    )
+
+
+async def task_out(session, task: PracticeTask, lang: Language) -> PracticeTaskOut:
     return PracticeTaskOut(
         id=task.id,
         topic=task.topic,
         prompt=from_stored(task.problem).prompt(lang),
         answerFormat=answer_format(task.topic),
         number=task.number,
-        total=PRACTICE_LENGTH,
+        total=await run_total(session, task),
+        level=task.level,
+        review=task.run_id.startswith("review-"),
     )
 
 
-async def new_task(session, user: User, topic: str, skill: str | None, number: int, run: str):
-    grade = 5
-    if user.class_id:
-        from .db import SchoolClass
+async def class_grade(session, user: User) -> int:
+    if not user.class_id:
+        return 5
+    from .db import SchoolClass
 
-        school_class = await session.get(SchoolClass, user.class_id)
-        grade = school_class.grade if school_class else 5
-    # The newer topics climb in a five-problem drill: two basic, two intermediate, one advanced.
-    step = STEPS[min(max(number, 1), len(STEPS)) - 1] if topic in STEPPED_TOPICS else "basic"
-    problem = make_problem(topic, grade, step, skill=skill)
+    school_class = await session.get(SchoolClass, user.class_id)
+    return school_class.grade if school_class else 5
+
+
+async def new_task(
+    session,
+    user: User,
+    topic: str,
+    skill: str | None,
+    number: int,
+    run: str,
+    level: str | None = None,
+):
+    # The newer topics have levels A, B, C (the textbook's); a drill starts at A and adapts.
+    level = (level or "A") if topic in STEPPED_TOPICS else None
+    step = LEVEL_STEP[level] if level else "basic"
+    problem = make_problem(topic, await class_grade(session, user), step, skill=skill)
     task = PracticeTask(
         id=str(uuid.uuid4()),
         run_id=run,
@@ -638,6 +706,7 @@ async def new_task(session, user: User, topic: str, skill: str | None, number: i
         skill=skill,
         number=number,
         problem=problem.stored(),
+        level=level,
         created_at=datetime.now(UTC),
     )
     session.add(task)
@@ -645,11 +714,99 @@ async def new_task(session, user: User, topic: str, skill: str | None, number: i
     return task
 
 
+async def _after_review(session, task: PracticeTask, revealed: bool) -> None:
+    """A review problem moves its item on (1 → 3 → 7 days → done) or back to tomorrow."""
+    item = await session.get(ReviewItem, (task.skill or "")[3:])
+    if item is None or item.done_at is not None:
+        return
+    if revealed or task.misses:
+        item.stage, item.due_on = 0, today() + timedelta(days=REVIEW_DAYS[0])
+        return
+    item.stage += 1
+    if item.stage >= len(REVIEW_DAYS):
+        item.done_at = datetime.now(UTC)
+    else:
+        item.due_on = today() + timedelta(days=REVIEW_DAYS[item.stage])
+
+
+async def _resolve(session, user: User, task: PracticeTask, revealed: bool) -> PracticeTask | None:
+    """Close a task (solved or shown), schedule its review, and give the next one of the run."""
+    if task.run_id.startswith("review-"):
+        await _after_review(session, task, revealed)
+        return await session.scalar(
+            select(PracticeTask).where(
+                PracticeTask.run_id == task.run_id, PracticeTask.number == task.number + 1
+            )
+        )
+    if task.misses or revealed:
+        session.add(
+            ReviewItem(
+                id=uuid.uuid4().hex[:12],
+                student_id=user.id,
+                topic=task.topic,
+                level=task.level,
+                stage=0,
+                due_on=today() + timedelta(days=REVIEW_DAYS[0]),
+                created_at=datetime.now(UTC),
+            )
+        )
+    if task.number >= PRACTICE_LENGTH:
+        return None
+    return await new_task(
+        session,
+        user,
+        task.topic,
+        task.skill,
+        task.number + 1,
+        task.run_id,
+        next_level(task.level, task.misses, revealed),
+    )
+
+
 @router.post("/me/practice", response_model=PracticeTaskOut)
 async def start_practice(body: PracticeStart, user: Student, session: Session):
     task = await new_task(session, user, body.topic, body.skill, 1, str(uuid.uuid4()))
     await session.commit()
-    return task_out(task, body.lang)
+    return await task_out(session, task, body.lang)
+
+
+@router.get("/me/repeat", response_model=ReviewStatus)
+async def review_status(user: Student, session: Session, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    open_items = (
+        select(func.count())
+        .select_from(ReviewItem)
+        .where(ReviewItem.student_id == user.id, ReviewItem.done_at.is_(None))
+    )
+    due = await session.scalar(open_items.where(ReviewItem.due_on <= today()))
+    upcoming = await session.scalar(open_items.where(ReviewItem.due_on > today()))
+    return ReviewStatus(due=due or 0, upcoming=upcoming or 0)
+
+
+@router.post("/me/repeat", response_model=PracticeTaskOut)
+async def start_review(body: ReviewStart, user: Student, session: Session):
+    """Up to five due mistakes, each as a fresh problem of the same topic and level."""
+    items = (
+        await session.scalars(
+            select(ReviewItem)
+            .where(
+                ReviewItem.student_id == user.id,
+                ReviewItem.done_at.is_(None),
+                ReviewItem.due_on <= today(),
+            )
+            .order_by(ReviewItem.due_on, ReviewItem.created_at)
+            .limit(REVIEW_RUN)
+        )
+    ).all()
+    if not items:
+        raise HTTPException(404, "nothing_due")
+    run = f"review-{uuid.uuid4().hex[:24]}"
+    first = None
+    for number, item in enumerate(items, 1):
+        task = await new_task(session, user, item.topic, f"rv:{item.id}", number, run, item.level)
+        first = first or task
+    await session.commit()
+    return await task_out(session, first, body.lang)
 
 
 @router.post("/me/practice/answer", response_model=PracticeResult)
@@ -658,30 +815,52 @@ async def answer_practice(body: PracticeAnswer, user: Student, session: Session)
     if task is None or task.student_id != user.id or task.run_id.startswith("daily-"):
         raise HTTPException(404, "task_not_found")  # the daily task has its own endpoint
     copy = FEEDBACK[body.lang]
-    if task.solved_at is not None:
+    if task.solved_at is not None or task.revealed_at is not None:
         raise HTTPException(409, "task_solved")
-    status = check(from_stored(task.problem), body.answer)
-    if status != "correct":
+    problem = from_stored(task.problem)
+    status = check(problem, body.answer)
+    total = await run_total(session, task)
+    if status == "invalid":
         return PracticeResult(
             status=status,
-            message=copy[status],
+            message=copy["invalid"],
             solved=task.number - 1,
-            total=PRACTICE_LENGTH,
-            next=task_out(task, body.lang),
+            total=total,
+            next=await task_out(session, task, body.lang),
+        )
+    if status == "incorrect":
+        task.misses = (task.misses or 0) + 1
+        if task.misses < 2:
+            await session.commit()
+            return PracticeResult(
+                status=status,
+                message=copy["hint"],
+                solved=task.number - 1,
+                total=total,
+                next=await task_out(session, task, body.lang),
+                steps=solution_hint(problem, body.lang),
+            )
+        task.revealed_at = datetime.now(UTC)
+        following = await _resolve(session, user, task, revealed=True)
+        await session.commit()
+        return PracticeResult(
+            status=status,
+            message=copy["revealed" if following else "revealed_done"],
+            solved=task.number,
+            total=total,
+            next=await task_out(session, following, body.lang) if following else None,
+            steps=solution_steps(problem, body.lang),
+            revealed=True,
         )
     task.solved_at = datetime.now(UTC)
-    following = None
-    if task.number < PRACTICE_LENGTH:
-        following = await new_task(
-            session, user, task.topic, task.skill, task.number + 1, task.run_id
-        )
+    following = await _resolve(session, user, task, revealed=False)
     await session.commit()
     return PracticeResult(
         status="correct",
         message=copy["correct" if following else "done"],
         solved=task.number,
-        total=PRACTICE_LENGTH,
-        next=task_out(following, body.lang) if following else None,
+        total=total,
+        next=await task_out(session, following, body.lang) if following else None,
     )
 
 

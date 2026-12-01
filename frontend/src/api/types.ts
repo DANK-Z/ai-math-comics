@@ -341,7 +341,13 @@ export interface PracticeTask {
   answerFormat: AnswerFormat
   number: number
   total: number
+  /** The textbook's level (A, B, C) on the newer topics; it adapts to the answers. */
+  level?: MasteryLevel | null
+  /** A problem of a review run (a past mistake coming back). */
+  review?: boolean
 }
+
+export type MasteryLevel = 'A' | 'B' | 'C'
 
 export interface PracticeResult {
   status: CheckStatus
@@ -349,6 +355,28 @@ export interface PracticeResult {
   solved: number
   total: number
   next?: PracticeTask | null
+  /** After the first wrong answer: the way to the answer; after the second: the whole solution. */
+  steps?: string[] | null
+  revealed?: boolean
+}
+
+/** Mistakes that come back after 1, 3 and 7 days. */
+export interface RepeatStatus {
+  due: number
+  upcoming: number
+}
+
+/** The level a student has shown on a topic (two problems of it solved with no mistake). */
+export interface TopicMastery {
+  topic: BattleTopic
+  level: MasteryLevel | null
+  clean: number
+  tried: number
+}
+
+export interface ClassMastery {
+  topics: BattleTopic[]
+  students: { id: number; name: string; topics: Partial<Record<BattleTopic, MasteryLevel | 'tried'>> }[]
 }
 
 /** The skill a student missed most in recent boss fights. */
@@ -715,9 +743,9 @@ export interface PraiseCard {
 }
 
 export interface AccountApi {
-  signUpStudent(body: { login: string; password: string; displayName: string; classCode?: string }): Promise<AuthResponse>
-  signUpTeacher(body: { email: string; password: string; displayName: string }): Promise<AuthResponse>
-  signUpParent(body: { email: string; password: string; displayName: string }): Promise<AuthResponse>
+  signUpStudent(body: { login: string; password: string; displayName: string; classCode?: string; consent: boolean }): Promise<AuthResponse>
+  signUpTeacher(body: { email: string; password: string; displayName: string; consent: boolean }): Promise<AuthResponse>
+  signUpParent(body: { email: string; password: string; displayName: string; consent: boolean }): Promise<AuthResponse>
   familyCode(signal?: AbortSignal): Promise<{ code: string; parents: number }>
   parentChildren(signal?: AbortSignal): Promise<ChildSummary[]>
   addChild(code: string): Promise<ChildSummary>
@@ -754,6 +782,10 @@ export interface AccountApi {
   answerBattle(battleId: string, body: { taskId: string; answer: string; lang: Lang }): Promise<BattleAnswerResult>
   startPractice(body: { topic: BattleTopic; skill?: string | null; lang: Lang }): Promise<PracticeTask>
   answerPractice(body: { taskId: string; answer: string; lang: Lang }): Promise<PracticeResult>
+  repeatStatus(signal?: AbortSignal): Promise<RepeatStatus>
+  startRepeat(lang: Lang): Promise<PracticeTask>
+  myMastery(signal?: AbortSignal): Promise<TopicMastery[]>
+  classMastery(classId: number, signal?: AbortSignal): Promise<ClassMastery>
   weakSpot(signal?: AbortSignal): Promise<WeakSpot | null>
   challenges(childId: number, signal?: AbortSignal): Promise<Challenge[]>
   setChallenge(childId: number, body: { kind: ChallengeKind; topic?: 'equations' | 'fractions' | null; target: number; reward: string }): Promise<Challenge>

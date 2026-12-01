@@ -19,6 +19,7 @@ from .accounts import clean_name
 from .auth import Session, current_teacher, hash_password
 from .classroom import own_class
 from .db import PracticeTask, Role, StudentProfile, User
+from .privacy import give_consent
 
 router = APIRouter(prefix="/api")
 Teacher = Annotated[User, Depends(current_teacher)]
@@ -98,6 +99,7 @@ async def create_students(class_id: int, body: NewStudents, user: Teacher, sessi
             role=Role.student,
             class_id=school_class.id,
         )
+        give_consent(student, "teacher")
         session.add(student)
         await session.flush()
         session.add(StudentProfile(user_id=student.id, total_coins=0, stars_collected=0, season={}))

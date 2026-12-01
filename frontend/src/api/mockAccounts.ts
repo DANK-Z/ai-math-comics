@@ -3,7 +3,7 @@ import { PROGRESS_REWARDS } from '../rewards'
 import { ApiError } from './errors'
 import { COSMETICS, isCosmetic, type CosmeticKey } from '../cosmetics'
 import type { AccountApi, BattleTopic, CastHeroId, DuelState, MessageThread, SeasonEvent, TeacherTaskItem, Challenge, ChallengeKind, PracticeCalendar, ChildSummary, ClassInfo, DailyTask, Dashboard, Grade, Lang, Me, PracticeReport, Shop, SkinKey, Billing, CardKind, CoinPack } from './types'
-import { mockPracticeAnswer, mockPracticeTask, mockPracticeTopic, mockProblem } from './mockClassroom'
+import { mockPracticeAnswer, mockPracticeTask, mockPracticeTopic, mockProblem, type ClosedPractice } from './mockClassroom'
 import { PREP_BANK } from './prepBank'
 import { currentLesson, demoCard, demoReview, demoSummary, homeworkOf, lessonBoardOf, lessonReportsOf, myHomeworkOf, openAnswering, quizRanking, saveAnswer, setPhase, settleLesson, stepAnswer, studentLessonOf, wholeAnswer, type MockHomework, type MockLesson, type PracticeDone } from './mockLessons'
 import { DEMO_LOBBY } from './mockClassroom'
@@ -42,6 +42,10 @@ interface MockState {
   lessons?: MockLesson[]
   homework?: MockHomework[]
   practiceDone?: PracticeDone[]
+  /** Every closed drill problem: mastery by topic and level. */
+  practiceLog?: { userId: number; topic: BattleTopic; level: 'A' | 'B' | 'C' | null; clean: boolean }[]
+  /** Mistakes that come back after 1, 3 and 7 days. */
+  repeat?: { id: string; userId: number; topic: BattleTopic; level: 'A' | 'B' | 'C' | null; stage: number; due: number; done?: boolean }[]
   /** Board lobbies: when each student last looked at a battle or lesson. */
   presence?: Record<string, Record<number, number>>
   familyCodes?: Record<number, string>
@@ -227,12 +231,43 @@ function demoDashboard(schoolClass: ClassInfo, real: MockUser[]): Dashboard {
   }
 }
 
+const MASTERY_ORDER: BattleTopic[] = ['fractions', 'equations', 'gcd', 'decimals', 'parts', 'addfractions', 'negatives', 'linear', 'decimalops', 'jointwork', 'fractionof', 'fractionstory', 'decimalstory']
+const DEMO_MASTERY_NAMES = ['Аружан С.', 'Нурлан Б.', 'Айгерим К.', 'Данияр М.', 'Мадина Т.']
+const DAY_MS = 86_400_000
+const REPEAT_DAYS = [1, 3, 7]
+
+/** A level counts after two problems of it (or harder) solved with no mistake. */
+function masteryOf(log: NonNullable<MockState['practiceLog']>) {
+  return MASTERY_ORDER.flatMap((topic) => {
+    const mine = log.filter((e) => e.topic === topic)
+    if (!mine.length) return []
+    const clean = mine.filter((e) => e.clean)
+    const atLeast = (lv: 'A' | 'B' | 'C') => clean.filter((e) => (e.level ?? 'A') >= lv).length
+    const level = (['C', 'B', 'A'] as const).find((lv) => atLeast(lv) >= 2) ?? null
+    return [{ topic, level, clean: clean.length, tried: mine.length }]
+  })
+}
+
+function closePractice(state: MockState, userId: number, closed: ClosedPractice) {
+  ;(state.practiceLog ??= []).push({ userId, topic: closed.topic, level: closed.level, clean: !closed.misses && !closed.revealed })
+  const repeat = (state.repeat ??= [])
+  if (closed.reviewItem) {
+    const item = repeat.find((r) => r.id === closed.reviewItem)
+    if (!item || item.done) return
+    if (closed.misses || closed.revealed) Object.assign(item, { stage: 0, due: Date.now() + DAY_MS })
+    else if (++item.stage >= REPEAT_DAYS.length) item.done = true
+    else item.due = Date.now() + REPEAT_DAYS[item.stage] * DAY_MS
+  } else if (closed.misses || closed.revealed) {
+    repeat.push({ id: `rv-${Date.now()}-${repeat.length}`, userId, topic: closed.topic, level: closed.level, stage: 0, due: Date.now() + DAY_MS })
+  }
+}
+
 export const mockAccounts: AccountApi = {
   signUpStudent(body) {
     return later(() => {
       const state = load()
       const login = body.login.trim().toLowerCase()
-      if (!LOGIN.test(login) || body.password.length < 8) throw fail(422, 'validation')
+      if (!LOGIN.test(login) || body.password.length < 8 || body.consent !== true) throw fail(422, 'validation')
       const displayName = cleanName(body.displayName)
       const schoolClass = body.classCode?.trim() ? findClass(state, body.classCode) : undefined
       if (state.users.some((u) => u.login === login)) throw fail(409, 'login_taken')
@@ -266,7 +301,7 @@ export const mockAccounts: AccountApi = {
     return later(() => {
       const state = load()
       const email = body.email.trim().toLowerCase()
-      if (!EMAIL.test(email) || body.password.length < 8) throw fail(422, 'validation')
+      if (!EMAIL.test(email) || body.password.length < 8 || body.consent !== true) throw fail(422, 'validation')
       const displayName = cleanName(body.displayName)
       if (state.users.some((u) => u.email === email)) throw fail(409, 'email_taken')
       const user: MockUser = { id: state.users.length + 1, role: 'parent', email, displayName, password: body.password, completedChapters: [], stickers: [] }
@@ -715,7 +750,7 @@ export const mockAccounts: AccountApi = {
     return later(() => {
       const state = load()
       const email = body.email.trim().toLowerCase()
-      if (!EMAIL.test(email) || body.password.length < 8) throw fail(422, 'validation')
+      if (!EMAIL.test(email) || body.password.length < 8 || body.consent !== true) throw fail(422, 'validation')
       const displayName = cleanName(body.displayName)
       if (state.users.some((u) => u.email === email)) throw fail(409, 'email_taken')
       const user: MockUser = { id: state.users.length + 1, role: 'teacher', email, displayName, password: body.password, completedChapters: [], stickers: [] }
@@ -947,14 +982,63 @@ export const mockAccounts: AccountApi = {
       const state = load()
       const user = student(state)
       const topic = mockPracticeTopic(body.taskId)
-      const result = mockPracticeAnswer(body.taskId, body.answer, body.lang)
-      if (!result) throw fail(404, 'task_not_found')
-      // A finished drill counts for homework on that topic.
-      if (topic && result.status === 'correct' && !result.next) {
-        ;(state.practiceDone ??= []).push({ userId: user.id, topic, at: Date.now() })
+      const answered = mockPracticeAnswer(body.taskId, body.answer, body.lang)
+      if (!answered) throw fail(404, 'task_not_found')
+      const { result, closed } = answered
+      if (closed) {
+        closePractice(state, user.id, closed)
+        // A finished drill counts for homework on that topic.
+        if (topic && !result.next && !closed.reviewItem) (state.practiceDone ??= []).push({ userId: user.id, topic, at: Date.now() })
         save(state)
       }
       return result
+    })
+  },
+  repeatStatus() {
+    return later(() => {
+      const state = load()
+      const user = student(state)
+      const open = (state.repeat ?? []).filter((r) => r.userId === user.id && !r.done)
+      const due = open.filter((r) => r.due <= Date.now()).length
+      return { due, upcoming: open.length - due }
+    })
+  },
+  startRepeat(lang) {
+    return later(() => {
+      const state = load()
+      const user = student(state)
+      const due = (state.repeat ?? []).filter((r) => r.userId === user.id && !r.done && r.due <= Date.now()).sort((a, b) => a.due - b.due).slice(0, 5)
+      if (!due.length) throw fail(404, 'nothing_due')
+      const topics = due.map((r) => ({ topic: r.topic, level: r.level }))
+      return mockPracticeTask(due[0].topic, 1, lang, due[0].level, { items: due.map((r) => r.id), topics })
+    })
+  },
+  myMastery() {
+    return later(() => {
+      const state = load()
+      const user = student(state)
+      return masteryOf((state.practiceLog ?? []).filter((e) => e.userId === user.id))
+    })
+  },
+  classMastery(classId) {
+    return later(() => {
+      const state = load()
+      ownClass(state, classId)
+      const pupils = state.users.filter((u) => u.role === 'student' && u.classId === classId)
+      const rows = pupils.map((u) => ({
+        id: u.id,
+        name: shortName(u.displayName),
+        topics: Object.fromEntries(masteryOf((state.practiceLog ?? []).filter((e) => e.userId === u.id)).map((m) => [m.topic, m.level ?? 'tried'])),
+      }))
+      // Demo classmates, so an empty class still shows what the map looks like.
+      const demoTopics: BattleTopic[] = ['fractions', 'equations', 'addfractions', 'decimalops', 'jointwork', 'fractionof']
+      const marks = ['C', 'B', 'A', 'tried', 'B', 'A', 'C'] as const
+      DEMO_MASTERY_NAMES.forEach((name, i) => rows.push({
+        id: -(i + 1), name,
+        topics: Object.fromEntries(demoTopics.flatMap((t, j) => ((i + j) % 5 === 4 ? [] : [[t, marks[(i * 3 + j) % marks.length]]]))),
+      }))
+      const seen = new Set(rows.flatMap((r) => Object.keys(r.topics)))
+      return { topics: MASTERY_ORDER.filter((t) => seen.has(t)), students: rows }
     })
   },
   createStudents(classId, names) {

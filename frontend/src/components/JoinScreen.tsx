@@ -4,6 +4,7 @@ import { useAccount } from '../account'
 import { rememberAfterLogin } from '../afterLogin'
 import { SECTION_HREFS } from '../route'
 import { CARD, PRIMARY, SECONDARY } from './AuthScreen'
+import { PRIVACY_HREF } from './PrivacyScreen'
 import { PifikSprite } from './PifikSprite'
 
 // #/join/{CODE}?to=battle|lesson — the QR on a class board. A student types only their name;
@@ -181,6 +182,7 @@ export function JoinScreen({ lang, code, to }: { lang: Lang; code: string; to: '
         <p id={`${id}-hint`} className="text-sm font-semibold text-ink/70">{copy.hint}</p>
         <button type="submit" disabled={busy || !name.trim()} className={PRIMARY}>{busy ? copy.going : copy.go}</button>
         {error && <p role="alert" className="font-bold text-rose-700">{error}</p>}
+        <p className="text-xs font-semibold text-ink/60">{lang === 'kk' ? 'Сыныпқа мұғалім шақырады; деректер ' : 'В класс приглашает учитель; данные хранятся по '}<a href={PRIVACY_HREF} target="_blank" rel="noopener" className="underline">{lang === 'kk' ? 'құпиялылық саясаты бойынша сақталады' : 'политике конфиденциальности'}</a>.</p>
       </form>
       <a href={SECTION_HREFS.login} onClick={() => rememberAfterLogin(target)} className={`${SECONDARY} self-start`}>{copy.other}</a>
     </div>

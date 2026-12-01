@@ -40,6 +40,7 @@ from .db import (
     StudentProfile,
     User,
 )
+from .privacy import give_consent
 
 router = APIRouter(prefix="/api")
 Student = Annotated[User, Depends(current_student)]
@@ -84,6 +85,7 @@ async def sign_up_parent(body: TeacherSignup, request: Request, session: Session
         hashed_password=hash_password(body.password),
         role=Role.parent,
     )
+    give_consent(user, "self")
     session.add(user)
     try:
         await session.commit()
@@ -332,8 +334,10 @@ async def add_child(body: AddChild, request: Request, user: Parent, session: Ses
         if (count or 0) >= MAX_CHILDREN:
             raise HTTPException(409, "too_many_children")
         session.add(FamilyLink(parent_id=user.id, student_id=found.student_id, created_at=now()))
-        await session.commit()
     child = await session.get(User, found.student_id)
+    if child is not None and child.consent_by != "parent":
+        give_consent(child, "parent")  # the parent confirms the child's data with their own consent
+    await session.commit()
     return await summary(session, user, child)
 
 

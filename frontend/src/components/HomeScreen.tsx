@@ -13,7 +13,7 @@ import { STRINGS, type UiStrings } from '../i18n'
 import { comicHref, DEMO_COMIC_ID } from '../route'
 import { schoolFairChapter } from '../schoolFair'
 import { BattleAlert, LessonAlert } from './BoardAlerts'
-import { WeakSpotCard } from './PracticeScreen'
+import { RepeatCard, WeakSpotCard } from './PracticeScreen'
 import { DailyCard } from './StudentDaily'
 import { HomeHero } from './HomeHero'
 import { CardImage } from './CardImage'
@@ -144,6 +144,7 @@ export function HomeScreen({ lang, progress, finalesWon }: {
       <HomeHero lang={lang} progress={progress} finalesWon={finalesWon} />
       <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2">
         <DailyCard lang={lang} />
+        <RepeatCard lang={lang} />
         <WeakSpotCard lang={lang} />
       </div>
     </div>

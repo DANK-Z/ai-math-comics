@@ -330,33 +330,99 @@ export function studentView(battle: MockBattle, userId: number, lang: Lang): Stu
 // ---- solo review drill (demo) --------------------------------------------------------------
 
 const PRACTICE_LENGTH = 5
-const practiceTasks = new Map<string, { topic: BattleTopic; number: number; prompt: Record<Lang, string>; answer: string }>()
+type MockLevel = 'A' | 'B' | 'C'
+const STEPPED_TOPICS: readonly BattleTopic[] = ['addfractions', 'negatives', 'linear', 'decimalops', 'jointwork', 'fractionof', 'fractionstory', 'decimalstory']
+const LEVELS: readonly MockLevel[] = ['A', 'B', 'C']
+interface MockPracticeTask {
+  topic: BattleTopic
+  number: number
+  prompt: Record<Lang, string>
+  answer: string
+  level: MockLevel | null
+  misses: number
+  /** A review run: the items it goes through, in order. */
+  review?: string[]
+  reviewTopics?: { topic: BattleTopic; level: MockLevel | null }[]
+}
+const practiceTasks = new Map<string, MockPracticeTask>()
 
-export function mockPracticeTask(topic: BattleTopic, number: number, lang: Lang) {
+export const isSteppedTopic = (topic: BattleTopic) => STEPPED_TOPICS.includes(topic)
+
+function practiceView(id: string, task: MockPracticeTask, lang: Lang) {
+  return {
+    id, topic: task.topic, prompt: task.prompt[lang], answerFormat: answerFormatOf(task.topic), number: task.number,
+    total: task.review ? task.review.length : PRACTICE_LENGTH, level: task.level, review: !!task.review,
+  }
+}
+
+export function mockPracticeTask(
+  topic: BattleTopic, number: number, lang: Lang, level?: MockLevel | null,
+  review?: { items: string[]; topics: { topic: BattleTopic; level: MockLevel | null }[] },
+) {
   const id = `practice-${Date.now()}-${pick(0, 9999)}`
   const problem = mockProblem(topic)
-  practiceTasks.set(id, { topic, number, ...problem })
-  return { id, topic, prompt: problem.prompt[lang], answerFormat: answerFormatOf(topic), number, total: PRACTICE_LENGTH }
+  const task: MockPracticeTask = {
+    topic, number, ...problem, misses: 0,
+    level: isSteppedTopic(topic) ? (level ?? 'A') : null,
+    review: review?.items, reviewTopics: review?.topics,
+  }
+  practiceTasks.set(id, task)
+  return practiceView(id, task, lang)
 }
 
 /** The topic of a demo drill task (before it is answered). */
 export const mockPracticeTopic = (taskId: string) => practiceTasks.get(taskId)?.topic
+
+function nextLevel(level: MockLevel | null, misses: number, revealed: boolean): MockLevel | null {
+  if (!level) return null
+  const i = LEVELS.indexOf(level)
+  if (revealed) return LEVELS[Math.max(0, i - 1)]
+  return misses === 0 ? LEVELS[Math.min(2, i + 1)] : level
+}
+
+/** What closed: for the account mock to log mastery and schedule a review. */
+export interface ClosedPractice { topic: BattleTopic; level: MockLevel | null; misses: number; revealed: boolean; reviewItem?: string }
 
 export function mockPracticeAnswer(taskId: string, answer: string, lang: Lang) {
   const task = practiceTasks.get(taskId)
   if (!task) return null
   const status = checkMockAnswer(answer, task.answer)
   const copy = MOCK_PRACTICE_COPY[lang]
-  const view = { id: taskId, topic: task.topic, prompt: task.prompt[lang], answerFormat: answerFormatOf(task.topic), number: task.number, total: PRACTICE_LENGTH }
-  if (status !== 'correct') return { status, message: copy[status], solved: task.number - 1, total: PRACTICE_LENGTH, next: view }
+  const total = task.review ? task.review.length : PRACTICE_LENGTH
+  if (status === 'invalid') return { result: { status, message: copy.invalid, solved: task.number - 1, total, next: practiceView(taskId, task, lang) } }
+  const revealed = status === 'incorrect' && ++task.misses >= 2
+  if (status === 'incorrect' && !revealed) {
+    return { result: { status, message: copy.hint, solved: task.number - 1, total, next: practiceView(taskId, task, lang), steps: copy.hintSteps } }
+  }
   practiceTasks.delete(taskId)
-  const next = task.number < PRACTICE_LENGTH ? mockPracticeTask(task.topic, task.number + 1, lang) : null
-  return { status, message: next ? copy.correct : copy.done, solved: task.number, total: PRACTICE_LENGTH, next }
+  const closed: ClosedPractice = { topic: task.topic, level: task.level, misses: task.misses, revealed, reviewItem: task.review?.[task.number - 1] }
+  let next = null
+  if (task.review) {
+    const following = task.reviewTopics?.[task.number]
+    if (following) next = mockPracticeTask(following.topic, task.number + 1, lang, following.level, { items: task.review, topics: task.reviewTopics! })
+  } else if (task.number < PRACTICE_LENGTH) {
+    next = mockPracticeTask(task.topic, task.number + 1, lang, nextLevel(task.level, task.misses, revealed))
+  }
+  const message = revealed ? (next ? copy.revealed : copy.revealedDone) : next ? copy.correct : copy.done
+  const steps = revealed ? [...copy.hintSteps, copy.answerIs(task.answer)] : undefined
+  return { result: { status, message, solved: task.number, total, next, steps, revealed }, closed }
 }
 
 const MOCK_PRACTICE_COPY = {
-  ru: { correct: 'Верно! Следующая задача.', done: 'Верно! Тренировка пройдена — тема закреплена.', incorrect: 'Пока неверно. Проверь вычисления и попробуй ещё раз.', invalid: 'Запиши ответ числом или дробью, например 12, 3/4 или 4,2.' },
-  kk: { correct: 'Дұрыс! Келесі есеп.', done: 'Дұрыс! Жаттығу аяқталды — тақырып бекітілді.', incorrect: 'Әзірге дұрыс емес. Есебіңді тексеріп, қайта көр.', invalid: 'Жауапты санмен немесе бөлшекпен жаз, мысалы 12, 3/4 немесе 4,2.' },
+  ru: {
+    correct: 'Верно! Следующая задача.', done: 'Верно! Тренировка пройдена — тема закреплена.',
+    incorrect: 'Пока неверно. Проверь вычисления и попробуй ещё раз.', invalid: 'Запиши ответ числом или дробью, например 12, 3/4 или 4,2.',
+    hint: 'Пока неверно. Вот как решать — допиши ответ сам:', revealed: 'Разберём решение. Дальше — новая задача.', revealedDone: 'Разберём решение. Тренировка пройдена.',
+    hintSteps: ['Выпиши, что известно и что нужно найти.', 'Составь действие (или уравнение) по условию.', 'Посчитай и проверь, подходит ли ответ к вопросу.'],
+    answerIs: (a: string) => `Ответ: ${a}.`,
+  },
+  kk: {
+    correct: 'Дұрыс! Келесі есеп.', done: 'Дұрыс! Жаттығу аяқталды — тақырып бекітілді.',
+    incorrect: 'Әзірге дұрыс емес. Есебіңді тексеріп, қайта көр.', invalid: 'Жауапты санмен немесе бөлшекпен жаз, мысалы 12, 3/4 немесе 4,2.',
+    hint: 'Әзірге дұрыс емес. Былай шешеміз — жауабын өзің жаз:', revealed: 'Шешімін талдайық. Әрі қарай — жаңа есеп.', revealedDone: 'Шешімін талдайық. Жаттығу аяқталды.',
+    hintSteps: ['Не белгілі екенін және не табу керегін жаз.', 'Шарт бойынша амалды (немесе теңдеуді) құр.', 'Есепте де, жауап сұраққа сай ма — тексер.'],
+    answerIs: (a: string) => `Жауабы: ${a}.`,
+  },
 }
 
 /** Demo classmates in a board's lobby (they cannot be removed). */

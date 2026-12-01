@@ -34,6 +34,7 @@ export type Route =
   | { name: 'teacherLesson'; lessonId: string }
   | { name: 'join'; code: string; to: 'battle' | 'lesson' }
   | { name: 'practiceTopic'; topic: string; skill: string | null }
+  | { name: 'privacy' }
   | { name: 'operation'; id: string }
   | { name: 'operationFinale'; id: string }
   | { name: 'guardianAssignment'; assignment: GuardianAssignment }
@@ -52,6 +53,7 @@ export function parseRoute(hash: string): Route {
   for (const section of Object.keys(SECTION_HREFS) as Section[]) {
     if (hash === SECTION_HREFS[section]) return { name: section }
   }
+  if (hash === '#/privacy') return { name: 'privacy' }
   const finale = /^#\/operation\/([a-z0-9-]{1,40})\/finale$/.exec(hash)
   if (finale) return { name: 'operationFinale', id: finale[1] }
   const operation = /^#\/operation\/([a-z0-9-]{1,40})$/.exec(hash)

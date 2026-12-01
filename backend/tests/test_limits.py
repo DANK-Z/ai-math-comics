@@ -57,7 +57,7 @@ def test_continuations_count_too(limited):
 
 
 def test_sign_up_is_rate_limited(limited):
-    body = {"login": "spam", "password": "student-pass", "displayName": "Спам"}
+    body = {"login": "spam", "password": "student-pass", "displayName": "Спам", "consent": True}
     codes = [limited.post("/api/auth/students", json=body).status_code for _ in range(9)]
     assert codes[0] == 201 and set(codes[1:8]) == {409} and codes[8] == 429
 

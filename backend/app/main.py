@@ -38,6 +38,7 @@ from .family import router as family_router
 from .item_lore import router as lore_router
 from .lessons import router as lessons_router
 from .library_episode import EXERCISE_PREFIX, check_library_answer
+from .mastery import router as mastery_router
 from .messages import router as messages_router
 from .motivation import router as motivation_router
 from .practice import router as practice_router
@@ -155,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(billing_router)
     app.include_router(lore_router)
     app.include_router(voice_router)
+    app.include_router(mastery_router)
 
     @app.post("/api/comic-jobs", status_code=202, response_model=JobAccepted)
     async def create_job(

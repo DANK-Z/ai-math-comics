@@ -62,14 +62,15 @@ def auth(token):
 
 def teacher(client, email="aigul@school.kz", name="Айгуль Серикова"):
     response = client.post(
-        "/api/auth/teachers", json={"email": email, "password": "teacher-pass", "displayName": name}
+        "/api/auth/teachers",
+        json={"email": email, "password": "teacher-pass", "displayName": name, "consent": True},
     )
     assert response.status_code == 201, response.text
     return response.json()["token"]
 
 
 def student(client, login, name, code=None):
-    body = {"login": login, "password": "student-pass", "displayName": name}
+    body = {"login": login, "password": "student-pass", "displayName": name, "consent": True}
     if code:
         body["classCode"] = code
     response = client.post("/api/auth/students", json=body)
@@ -220,6 +221,8 @@ def test_student_and_teacher_sign_up_and_sign_in(env):
         {"login": "aruna", "password": "student-pass", "displayName": "Аруна5"},
         {"login": "aruna", "password": "student-pass", "displayName": "<b>"},
         {"login": "aruna", "password": "student-pass", "displayName": "Аруна", "role": "teacher"},
+        {"login": "aruna", "password": "student-pass", "displayName": "Аруна"},  # no consent
+        {"login": "aruna", "password": "student-pass", "displayName": "Аруна", "consent": False},
     ],
 )
 def test_sign_up_validation(env, body):
@@ -232,14 +235,24 @@ def test_duplicates_wrong_passwords_and_bad_tokens(env):
     student(client, "aldiyar", "Алдияр")
     duplicate = client.post(
         "/api/auth/students",
-        json={"login": "ALDIYAR", "password": "another-pass", "displayName": "Ещё"},
+        json={
+            "login": "ALDIYAR",
+            "password": "another-pass",
+            "displayName": "Ещё",
+            "consent": True,
+        },
     )
     assert duplicate.status_code == 409 and duplicate.json()["detail"] == "login_taken"
     teacher(client)
     assert (
         client.post(
             "/api/auth/teachers",
-            json={"email": "aigul@school.kz", "password": "x" * 8, "displayName": "Двойник"},
+            json={
+                "email": "aigul@school.kz",
+                "password": "x" * 8,
+                "displayName": "Двойник",
+                "consent": True,
+            },
         ).status_code
         == 409
     )
@@ -317,6 +330,7 @@ def test_class_codes_and_joining(env):
             "password": "student-pass",
             "displayName": "Гость",
             "classCode": "NOPE-1",
+            "consent": True,
         },
     )
     assert bad.status_code == 404

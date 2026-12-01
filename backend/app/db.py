@@ -61,6 +61,10 @@ class User(Base):
         ForeignKey("classes.id", use_alter=True, name="fk_users_class", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Consent to the privacy policy: who gave it (self, parent, teacher) and which version.
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consent_by: Mapped[str | None] = mapped_column(String(10))
+    consent_version: Mapped[str | None] = mapped_column(String(10))
 
 
 class SchoolClass(Base):
@@ -210,6 +214,25 @@ class PracticeTask(Base):
     problem: Mapped[dict] = mapped_column(JSON)
     solved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Wrong answers so far; after the second one the drill shows the solution and moves on.
+    misses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    level: Mapped[str | None] = mapped_column(String(1))  # A | B | C for the stepped topics
+    revealed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReviewItem(Base):
+    """A problem the student got wrong, coming back after 1, 3 and 7 days (spaced review)."""
+
+    __tablename__ = "review_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    topic: Mapped[str] = mapped_column(String(20))
+    level: Mapped[str | None] = mapped_column(String(1))
+    stage: Mapped[int] = mapped_column(Integer, default=0)  # 0, 1, 2 → after 1, 3, 7 days
+    due_on: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ClassLesson(Base):

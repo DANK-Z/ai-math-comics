@@ -6,6 +6,7 @@ import logoDarkUrl from './assets/logo-dark.webp'
 import { AccountProvider, useAccount } from './account'
 import { ACCOUNT_COPY } from './accountCopy'
 import { AuthScreen } from './components/AuthScreen'
+import { PRIVACY_HREF, PRIVACY_LINK, PrivacyScreen } from './components/PrivacyScreen'
 import { CatalogScreen, HomeScreen } from './components/HomeScreen'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { FINALE_WON_EVENT, FINALES, finaleWon } from './finales'
@@ -119,6 +120,7 @@ function SignInToCreate({ lang }: { lang: Lang }) {
 }
 
 function screenFor(route: Route, role: Role | null): Route | null {
+  if (route.name === 'privacy') return null  // open to everyone
   if (role === 'parent') return route.name === 'parent' ? null : { name: 'parent' }
   if (route.name === 'parent') return role ? { name: role === 'teacher' ? 'teacher' : 'map' } : { name: 'login' }
   const teacherRoute = route.name === 'teacher' || route.name === 'teacherClass' || route.name === 'teacherBattle' || route.name === 'teacherLesson'
@@ -257,7 +259,7 @@ function AppShell() {
   // A saved generated comic belongs to My Comics; everything else to the catalog.
   const readerSection = route.name === 'comic' && myComics.some((c) => c.comicId === route.comicId) ? 'myComics' as const : 'comics' as const
   const readerNav = route.name === 'comic' && operationChapter(route.comicId) ? 'operations' as const : readerSection === 'comics' ? 'map' as const : readerSection
-  const activeSection = route.name === 'comic' ? readerNav : route.name === 'operation' || route.name === 'operationFinale' ? 'operations' : route.name === 'teacherClass' || route.name === 'teacherBattle' || route.name === 'teacherLesson' ? 'teacher' : route.name === 'join' || route.name === 'lesson' || route.name === 'battle' || route.name === 'duel' || route.name === 'prep' ? 'myClass' : route.name === 'practice' || route.name === 'practiceTopic' ? 'map' : route.name === 'motionLeague' || route.name === 'roadGuardian' ? 'operations' : route.name === 'guardianAssignment' || route.name === 'guardian' || route.name === 'comics' ? 'map' : route.name
+  const activeSection = route.name === 'comic' ? readerNav : route.name === 'operation' || route.name === 'operationFinale' ? 'operations' : route.name === 'teacherClass' || route.name === 'teacherBattle' || route.name === 'teacherLesson' ? 'teacher' : route.name === 'join' || route.name === 'lesson' || route.name === 'battle' || route.name === 'duel' || route.name === 'prep' ? 'myClass' : route.name === 'practice' || route.name === 'practiceTopic' ? 'map' : route.name === 'motionLeague' || route.name === 'roadGuardian' ? 'operations' : route.name === 'guardianAssignment' || route.name === 'guardian' || route.name === 'comics' || route.name === 'privacy' ? 'map' : route.name
   const navigation = { t, active: activeSection, completed: completedChapters.size, remaining, myComics: myComics.length, guardianWon: guardian.run.won, operationsDone: storyProgress.size, className: student?.schoolClass?.name ?? null, lang }
 
   const openGenerated = useCallback(
@@ -286,7 +288,9 @@ function AppShell() {
         </div>
       </header>
 
-      {!ready ? (
+      {route.name === 'privacy' ? (
+        <main className="mx-auto max-w-[90rem] min-w-0 px-3 py-4 sm:px-6 sm:py-6"><PrivacyScreen lang={lang} /></main>
+      ) : !ready ? (
         // The account is still loading: don't flash the student menu at a teacher or a parent.
         <main className="mx-auto max-w-[90rem] min-w-0 px-3 py-4 sm:px-6 sm:py-6"><ScreenLoading /></main>
       ) : role === 'parent' ? (
@@ -324,7 +328,7 @@ function AppShell() {
           {route.name === 'path' && <PathScreen lang={lang} completed={storyProgress} />}
           {route.name === 'practice' && <PracticeScreen lang={lang} topic={null} skill={null} />}
           {route.name === 'practiceTopic' && (
-            <PracticeScreen lang={lang} topic={PRACTICE_TOPICS.includes(route.topic as BattleTopic) ? route.topic as BattleTopic : null} skill={route.skill} />
+            <PracticeScreen lang={lang} topic={route.topic === 'repeat' ? 'repeat' : PRACTICE_TOPICS.includes(route.topic as BattleTopic) ? route.topic as BattleTopic : null} skill={route.skill} />
           )}
           {route.name === 'map' && (
             <HomeScreen lang={lang} progress={storyProgress} finalesWon={new Set(wonFinales)} />
@@ -376,6 +380,9 @@ function AppShell() {
       </div>
       </>
       )}
+      <footer className="mx-auto max-w-[90rem] px-3 pb-6 text-center text-sm font-bold text-ink/60 sm:px-6 print:hidden">
+        <a href={PRIVACY_HREF} className="underline decoration-2 underline-offset-4 hover:text-ink">{PRIVACY_LINK[lang]}</a>
+      </footer>
     </div>
   )
 }

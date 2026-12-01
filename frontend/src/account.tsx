@@ -9,9 +9,9 @@ interface AccountContextValue {
   /** False while a saved session is being restored. */
   ready: boolean
   logIn(login: string, password: string): Promise<Me>
-  signUpStudent(body: { login: string; password: string; displayName: string; classCode?: string }): Promise<Me>
-  signUpTeacher(body: { email: string; password: string; displayName: string }): Promise<Me>
-  signUpParent(body: { email: string; password: string; displayName: string }): Promise<Me>
+  signUpStudent(body: { login: string; password: string; displayName: string; classCode?: string; consent: boolean }): Promise<Me>
+  signUpTeacher(body: { email: string; password: string; displayName: string; consent: boolean }): Promise<Me>
+  signUpParent(body: { email: string; password: string; displayName: string; consent: boolean }): Promise<Me>
   quickJoin(body: { classCode: string; displayName: string; deviceKey: string }): Promise<Me>
   logOut(): void
   joinClass(code: string): Promise<Me>

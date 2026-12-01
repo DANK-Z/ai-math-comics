@@ -7,7 +7,7 @@ from test_accounts import env as env
 def parent(client, email="mama@family.kz", name="Гульнара Омарова"):
     response = client.post(
         "/api/auth/parents",
-        json={"email": email, "password": "parent-pass", "displayName": name},
+        json={"email": email, "password": "parent-pass", "displayName": name, "consent": True},
     )
     assert response.status_code == 201, response.text
     assert response.json()["user"]["role"] == "parent"

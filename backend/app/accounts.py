@@ -42,6 +42,7 @@ from .db import (
     StudentProfile,
     User,
 )
+from .privacy import agreed, give_consent
 from .schemas import Reward
 
 LOGIN = re.compile(r"[a-z0-9_.-]{3,24}")
@@ -89,6 +90,12 @@ class StudentSignup(BaseModel):
     password: str = Field(min_length=8, max_length=72)
     displayName: str = Field(min_length=1, max_length=60)
     classCode: str | None = Field(default=None, max_length=32)
+    consent: bool = Field(default=False, validate_default=True)  # privacy policy box, required
+
+    @field_validator("consent")
+    @classmethod
+    def _consent(cls, value: bool) -> bool:
+        return agreed(value)
 
     @field_validator("login")
     @classmethod
@@ -115,6 +122,12 @@ class TeacherSignup(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=8, max_length=72)
     displayName: str = Field(min_length=1, max_length=60)
+    consent: bool = Field(default=False, validate_default=True)  # privacy policy box, required
+
+    @field_validator("consent")
+    @classmethod
+    def _consent(cls, value: bool) -> bool:
+        return agreed(value)
 
     @field_validator("email")
     @classmethod
@@ -618,6 +631,7 @@ async def sign_up_student(body: StudentSignup, request: Request, session: Sessio
         role=Role.student,
         class_id=school_class.id if school_class else None,
     )
+    give_consent(user, "self")
     session.add(user)
     try:
         await session.flush()
@@ -637,6 +651,7 @@ async def sign_up_teacher(body: TeacherSignup, request: Request, session: Sessio
         hashed_password=hash_password(body.password),
         role=Role.teacher,
     )
+    give_consent(user, "self")
     session.add(user)
     try:
         await session.commit()
@@ -681,6 +696,7 @@ async def quick_join(body: QuickJoin, request: Request, session: Session):
         role=Role.student,
         class_id=school_class.id,
     )
+    give_consent(user, "teacher")  # the class's teacher, for the school
     session.add(user)
     await session.flush()
     session.add(StudentProfile(user_id=user.id, total_coins=0, stars_collected=0, season={}))
