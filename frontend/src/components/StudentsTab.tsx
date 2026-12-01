@@ -190,7 +190,7 @@ export function StudentsTab({ classId, lang, students }: { classId: number; lang
   )
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <section className={`${CARD} min-w-0`} aria-labelledby={`${id}-title`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>🧑‍🎓</span>{copy.title(rows.length)}</h2>
@@ -340,7 +340,7 @@ function AddStudents({ classId, lang, onAdded }: { classId: number; lang: Lang; 
 
   return (
     <section className={CARD} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="text-lg font-black text-ink">{COPY[lang].add}</h2>
+      <h2 id={`${id}-title`} className="text-xl font-black text-ink">{COPY[lang].add}</h2>
       <p className="mt-1 text-sm font-semibold text-ink/80">{copy.lead}</p>
       <form onSubmit={create} className="mt-2 flex flex-col gap-2">
         <label htmlFor={`${id}-names`} className="sr-only">{copy.names}</label>

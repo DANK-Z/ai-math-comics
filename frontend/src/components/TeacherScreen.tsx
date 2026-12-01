@@ -77,6 +77,9 @@ const ASSIGNMENT = {
   kk: { title: 'Комикс бойынша тапсырма', chapter: 'Сыныпқа арналған тарау', link: 'Оқушыларға арналған сілтеме', copy: 'Сілтемені көшіру', copied: 'Сілтеме көшірілді.', manual: 'Белгіленген сілтемені көшір.' },
 }
 
+/** A tab's cards: rows of two on wide screens, the cards of a row the same height. */
+const TAB_GRID = 'grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0'
+
 function ChapterAssignment({ lang }: { lang: Lang }) {
   const copy = ASSIGNMENT[lang]
   const t = STRINGS[lang]
@@ -99,7 +102,7 @@ function ChapterAssignment({ lang }: { lang: Lang }) {
 
   return (
     <section className={CARD} aria-labelledby={titleId}>
-      <h2 id={titleId} className="text-xl font-black">{copy.title}</h2>
+      <h2 id={titleId} className="flex items-center gap-2 text-xl font-black"><span aria-hidden>🔗</span>{copy.title}</h2>
       <div className="mt-3 grid gap-3">
         <label className="grid min-w-0 gap-1 text-sm font-black">
           {copy.chapter}
@@ -147,7 +150,7 @@ function GuardianAssignmentForm({ lang }: { lang: Lang }) {
 
   return (
     <section className={CARD} aria-labelledby={id}>
-      <h2 id={id} className="text-xl font-black">{copy.title}</h2>
+      <h2 id={id} className="flex items-center gap-2 text-xl font-black"><span aria-hidden>🛡️</span>{copy.title}</h2>
       <p className="mt-1 text-sm font-semibold">{copy.lead}</p>
       <fieldset className="mt-3 flex flex-wrap gap-2">
         <legend className="font-bold">{copy.topics}</legend>
@@ -271,9 +274,9 @@ export function TeacherHome({ lang }: { lang: Lang }) {
       </section>
 
       {user && <TeacherWorkshop key={user.id} lang={lang} classes={classes ?? []} teacherId={user.id} />}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section className={CARD} aria-labelledby={`${id}-classes`}>
-          <h2 id={`${id}-classes`} className="text-xl font-black text-ink">{c.teacherArea.classes}</h2>
+          <h2 id={`${id}-classes`} className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>🏫</span>{c.teacherArea.classes}</h2>
           {error && <p role="alert" className="mt-2 font-bold text-rose-700">{error}</p>}
           {classes?.length === 0 && <p className="mt-2 font-semibold text-ink/80">{c.teacherArea.noClasses}</p>}
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -308,7 +311,7 @@ export function TeacherHome({ lang }: { lang: Lang }) {
           </ul>
         </section>
         <section className={CARD} aria-labelledby={`${id}-new`}>
-          <h2 id={`${id}-new`} className="mb-3 text-xl font-black text-ink">{c.teacherArea.newClass}</h2>
+          <h2 id={`${id}-new`} className="mb-3 flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>➕</span>{c.teacherArea.newClass}</h2>
           <NewClassForm lang={lang} onCreated={(cl) => setClasses((list) => [...(list ?? []), cl])} />
         </section>
       </div>
@@ -455,28 +458,22 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
         </div>
       </section>
       <section id={`${id}-assignments`} aria-labelledby={`${id}-button-assignments`} hidden={section !== 'assignments'}>
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
-            <HomeworkCard classId={classId} lang={lang} />
-            <TeacherTasksCard classId={classId} lang={lang} />
-            <ClassAssignmentReports classId={classId} lang={lang} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            <ChapterAssignment lang={lang} />
-            <GuardianAssignmentForm lang={lang} />
-            <PrintDrillCard lang={lang} />
-            <CurriculumCard lang={lang} />
-          </div>
+        <div className={TAB_GRID}>
+          <HomeworkCard classId={classId} lang={lang} />
+          <ChapterAssignment lang={lang} />
+          <TeacherTasksCard classId={classId} lang={lang} />
+          <GuardianAssignmentForm lang={lang} />
+          <div className="lg:col-span-2"><PrintDrillCard lang={lang} /></div>
+          <div className="lg:col-span-2"><CurriculumCard lang={lang} /></div>
+          <div className="empty:hidden lg:col-span-2"><ClassAssignmentReports classId={classId} lang={lang} /></div>
         </div>
       </section>
       <section id={`${id}-games`} aria-labelledby={`${id}-button-games`} hidden={section !== 'games'}>
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className={TAB_GRID}>
             <LessonLauncher classId={classId} lang={lang} />
-            <BattleLauncher classId={classId} lang={lang} students={data.students.length} />
-          </div>
-          <div className="flex min-w-0 flex-col gap-4">
             <LessonReports classId={classId} lang={lang} />
+            <BattleLauncher classId={classId} lang={lang} students={data.students.length} />
+            <div className="flex flex-col gap-4 [&>*:first-child]:flex-1">
             <TeacherLeague classId={classId} lang={lang} />
             <details className={CARD}>
               <summary className="cursor-pointer text-xl font-black text-ink">⚔️ {d.ranking}</summary>
@@ -509,7 +506,7 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
                 </ol>
               )}
             </details>
-          </div>
+            </div>
         </div>
       </section>
 
@@ -517,7 +514,7 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
       <ClassAnalytics classId={classId} className={data.schoolClass.name} lang={lang} details={<>
         {data.heatmap.length > 0 && (rec || fewAnswers) && (
           <section className={`${CARD} ${rec ? 'border-rose-700 bg-rose-50' : 'bg-cream'}`} aria-labelledby={`${id}-review`}>
-            <h2 id={`${id}-review`} className="text-lg font-black text-ink">{copy.first}</h2>
+            <h2 id={`${id}-review`} className="text-xl font-black text-ink">{copy.first}</h2>
             <p className="mt-1 font-semibold text-ink">
               {rec && recSkill ? d.recommendation(Math.round(rec.mistakeRate * 100), rec.round, recSkill.name, recSkill.review) : d.fewAnswers}
             </p>

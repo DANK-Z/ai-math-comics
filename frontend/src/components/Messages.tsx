@@ -173,7 +173,7 @@ export function MessagesCard({ as, lang }: { as: 'teacher' | 'parent'; lang: Lan
   const unread = threads.reduce((s, t) => s + t.unread, 0)
   return (
     <section className={`${CARD} flex flex-col gap-2`}>
-      <h2 className="flex items-center gap-2 text-lg font-black text-ink">✉️ {as === 'teacher' ? c.inbox : c.parentInbox}{unread > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white">{c.unread(unread)}</span>}</h2>
+      <h2 className="flex items-center gap-2 text-xl font-black text-ink">✉️ {as === 'teacher' ? c.inbox : c.parentInbox}{unread > 0 && <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-black text-white">{c.unread(unread)}</span>}</h2>
       {threads.length === 0 ? <p className="text-sm font-semibold text-ink/70">{c.inboxEmpty}</p> : threads.map((t) => (
         <Thread key={`${t.teacherId}-${t.parentId}-${t.studentId}`} thread={t} as={as} lang={lang} onChange={refresh} />
       ))}

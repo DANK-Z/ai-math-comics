@@ -102,7 +102,7 @@ export function CurriculumCard({ lang }: { lang: Lang }) {
   }
   const sorted = [...groups.values()].sort((a, b) => a.grade - b.grade || a.section.localeCompare(b.section, lang))
   return (
-    <section aria-labelledby={`${id}-title`} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-5">
+    <section aria-labelledby={`${id}-title`} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-6">
       <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>📘</span>{copy.title}</h2>
       <p className="mt-1 text-sm font-semibold text-ink/80">{copy.lead}</p>
       <div className="mt-3 grid items-start gap-2 md:grid-cols-2">
