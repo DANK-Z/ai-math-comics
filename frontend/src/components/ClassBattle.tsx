@@ -16,7 +16,7 @@ import { Celebration } from './Celebration'
 // Class battle. The teacher puts a giant boss on the class board; students fight it from their
 // phones. The server chooses every problem and keeps the answers; the screens poll it.
 
-export const BATTLE_TOPICS = ['equations', 'fractions', 'addfractions', 'decimals', 'decimalops', 'gcd', 'parts', 'negatives', 'linear'] as const
+export const BATTLE_TOPICS = ['equations', 'fractions', 'addfractions', 'decimals', 'decimalops', 'gcd', 'parts', 'negatives', 'linear', 'jointwork', 'fractionof', 'fractionstory', 'decimalstory'] as const
 
 const BattleArena3D = lazy(() => import('./BattleArena3D'))
 
@@ -273,7 +273,7 @@ const TEACHER_COPY = {
   },
 }
 
-const TOPIC_ICON: Record<BattleTopic, string> = { equations: 'x', fractions: '½', decimals: '0,5', gcd: '÷', parts: '1:2', addfractions: '⅓+', negatives: '−5', linear: '2x', decimalops: '×0,1' }
+const TOPIC_ICON: Record<BattleTopic, string> = { equations: 'x', fractions: '½', decimals: '0,5', gcd: '÷', parts: '1:2', addfractions: '⅓+', negatives: '−5', linear: '2x', decimalops: '×0,1', jointwork: '⏱', fractionof: '⅗·', fractionstory: '📖½', decimalstory: '📖0,5' }
 
 export function BattleLauncher({ classId, lang, students = 0 }: { classId: number; lang: Lang; students?: number }) {
   const copy = CLASSROOM_COPY[lang].board

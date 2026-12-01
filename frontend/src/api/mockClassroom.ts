@@ -223,6 +223,48 @@ export function mockProblem(topic: BattleTopic): { prompt: Record<Lang, string>;
     const eq = `${a}x ${b > 0 ? '+' : '−'} ${Math.abs(b)} = ${right < 0 ? `−${-right}` : right}`
     return { answer: String(x), prompt: { ru: `Реши уравнение: ${eq}. Чему равен x?`, kk: `Теңдеуді шеш: ${eq}. x неге тең?` } }
   }
+  if (topic === 'jointwork') {
+    const [a, b] = [[3, 6], [4, 12], [6, 12], [10, 15], [6, 3]][pick(0, 4)]
+    return {
+      answer: String((a * b) / (a + b)),
+      prompt: {
+        ru: `Пифик расставит книги в школьной библиотеке за ${a} ч, а робот Шестерёнка — за ${b} ч. За сколько часов они расставят все книги, если будут работать вместе? Ответ запиши числом, дробью или смешанным числом (например 2 2/5).`,
+        kk: `Пифик мектеп кітапханасындағы кітаптарды ${a} сағатта, ал Тетік робот ${b} сағатта орналастырады. Бірге жұмыс істесе, барлық кітапты неше сағатта орналастырады? Жауапты санмен, бөлшекпен немесе аралас санмен жаз (мысалы 2 2/5).`,
+      },
+    }
+  }
+  if (topic === 'fractionof') {
+    const [n, d] = [pick(1, 4), [5, 6, 8][pick(0, 2)]]
+    const total = d * pick(5, 30)
+    return {
+      answer: String((total / d) * (d - n)),
+      prompt: {
+        ru: `Семья Аруны едет в Бурабай, весь путь — ${total} км. Они уже проехали ${n}/${d} пути. Сколько километров им осталось проехать? Ответ запиши целым числом.`,
+        kk: `Аруна отбасы Бурабайға бара жатыр, бүкіл жол — ${total} км. Олар жолдың ${n}/${d} бөлігін жүріп өтті. Тағы неше километр жүру керек? Жауапты бүтін санмен жаз.`,
+      },
+    }
+  }
+  if (topic === 'fractionstory') {
+    const d = pick(6, 12)
+    const [a, b] = [pick(1, Math.floor(d / 2)), pick(1, Math.floor(d / 2) - 1)]
+    return {
+      answer: `${a + b}/${d}`,
+      prompt: {
+        ru: `Аруна в первый день прочитала ${a}/${d} книги, во второй — ${b}/${d} книги. Какую часть книги она прочитала за два дня? Ответ запиши числом, дробью или смешанным числом (например 2 2/5).`,
+        kk: `Аруна бірінші күні кітаптың ${a}/${d} бөлігін, екінші күні ${b}/${d} бөлігін оқыды. Екі күнде кітаптың қандай бөлігін оқыды? Жауапты санмен, бөлшекпен немесе аралас санмен жаз (мысалы 2 2/5).`,
+      },
+    }
+  }
+  if (topic === 'decimalstory') {
+    const [price, kg] = [pick(30, 90) * 10, pick(11, 49)]
+    return {
+      answer: `${price * kg}/10`,
+      prompt: {
+        ru: `На ярмарке 1 кг апорта стоит ${price} тг. Сколько тенге стоят ${tenths(kg)} кг? Ответ запиши числом, например 12,5.`,
+        kk: `Жәрмеңкеде 1 кг апорт ${price} теңге тұрады. ${tenths(kg)} кг апорт неше теңге тұрады? Жауапты санмен жаз, мысалы 12,5.`,
+      },
+    }
+  }
   if (topic === 'decimalops') {
     const [a, b] = [pick(11, 99), pick(2, 9)]
     return { answer: `${a * b}/10`, prompt: { ru: `Вычисли: ${tenths(a)} · ${b}. Запиши ответ десятичной дробью, например 4,2.`, kk: `Есепте: ${tenths(a)} · ${b}. Жауапты ондық бөлшекпен жаз, мысалы 4,2.` } }
@@ -238,8 +280,8 @@ export function mockProblem(topic: BattleTopic): { prompt: Record<Lang, string>;
 }
 
 export const answerFormatOf = (topic: BattleTopic): AnswerFormat =>
-  topic === 'fractions' || topic === 'addfractions' ? 'fraction'
-    : topic === 'decimals' || topic === 'decimalops' ? 'decimal'
+  topic === 'fractions' || topic === 'addfractions' || topic === 'jointwork' || topic === 'fractionstory' ? 'fraction'
+    : topic === 'decimals' || topic === 'decimalops' || topic === 'decimalstory' ? 'decimal'
       : topic === 'negatives' || topic === 'linear' ? 'signed' : 'whole-number'
 
 function mockTask(topic: BattleTopic): MockBattle['tasks'][number] {

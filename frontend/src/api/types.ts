@@ -286,7 +286,7 @@ export interface LobbyStudent {
   name: string
 }
 
-export type BattleTopic = 'fractions' | 'equations' | 'gcd' | 'decimals' | 'parts' | 'addfractions' | 'negatives' | 'linear' | 'decimalops'
+export type BattleTopic = 'fractions' | 'equations' | 'gcd' | 'decimals' | 'parts' | 'addfractions' | 'negatives' | 'linear' | 'decimalops' | 'jointwork' | 'fractionof' | 'fractionstory' | 'decimalstory'
 export type AnswerFormat = 'fraction' | 'decimal' | 'whole-number' | 'signed'
 export type BattleDifficulty = 'basic' | 'intermediate' | 'advanced'
 export type BattleStatus = 'active' | 'won' | 'stopped'

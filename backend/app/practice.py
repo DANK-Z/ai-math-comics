@@ -24,6 +24,7 @@ from .auth import Session, current_student
 from .db import AnalyticsLog, PracticeTask, User
 from .problems import EquationProblem, Problem, choose_problem, problem_from_dict
 from .schemas import JobRequest, Language
+from .stories import STORY_TOPICS, make_story, story_from_stored
 
 Topic = Literal[
     "fractions",
@@ -35,6 +36,10 @@ Topic = Literal[
     "negatives",
     "linear",
     "decimalops",
+    "jointwork",
+    "fractionof",
+    "fractionstory",
+    "decimalstory",
 ]
 TOPICS: tuple[str, ...] = (
     "fractions",
@@ -46,6 +51,10 @@ TOPICS: tuple[str, ...] = (
     "negatives",
     "linear",
     "decimalops",
+    "jointwork",
+    "fractionof",
+    "fractionstory",
+    "decimalstory",
 )
 # The daily task keeps to the first five topics: the newer ones are partly grade 6 only.
 DAILY_TOPICS: tuple[str, ...] = TOPICS[:5]
@@ -488,6 +497,8 @@ def make_problem(topic: str, grade: int, difficulty: str = "basic", skill: str |
         return _linear(grade, difficulty)
     if topic == "decimalops":
         return _decimal_ops(grade, difficulty)
+    if topic in STORY_TOPICS:
+        return make_story(topic, difficulty)
     raise ValueError(f"unknown topic {topic}")
 
 
@@ -510,6 +521,8 @@ def from_stored(data: dict):
         return LinearProblem(**fields)
     if kind == "decimalops":
         return DecimalOpsProblem(**fields)
+    if kind == "story":
+        return story_from_stored(data)
     # Battles stored before the "type" tag: the generator's dicts.
     return Generated(problem_from_dict(data), "equations" if "kind" in data else "fractions")
 
@@ -525,6 +538,9 @@ def answer_format(topic: str) -> AnswerFormat:
     return {
         "fractions": "fraction",
         "addfractions": "fraction",
+        "jointwork": "fraction",
+        "fractionstory": "fraction",
+        "decimalstory": "decimal",
         "decimals": "decimal",
         "decimalops": "decimal",
         "negatives": "signed",

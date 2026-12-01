@@ -57,6 +57,10 @@ const THEMES: Record<BattleTopic, { glyphs: string[]; color: string }> = {
   negatives: { glyphs: ['−5', '+3', '−', '±'], color: '#4dabf7' },
   linear: { glyphs: ['x', '2x', '=', '−x'], color: '#b197fc' },
   decimalops: { glyphs: ['0,1', '×10', ':', '2,5'], color: '#38d9a9' },
+  jointwork: { glyphs: ['1/t', '+', '⏱', '½'], color: '#f783ac' },
+  fractionof: { glyphs: ['⅗', '·', '%', '¾'], color: '#ffd43b' },
+  fractionstory: { glyphs: ['⅔', '+', '1¼', '−'], color: '#ff922b' },
+  decimalstory: { glyphs: ['2,5', 'км', '·', 'тг'], color: '#20c997' },
 }
 
 // Brighter than a night arena: the board is shown on a projector in a lit classroom.

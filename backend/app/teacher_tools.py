@@ -105,7 +105,7 @@ async def print_drill(
             break
     while len(problems) < count:
         problems.append(make_problem(topic, grade))
-    fractions = topic in ("fractions", "addfractions")
+    fractions = topic in ("fractions", "addfractions", "jointwork", "fractionstory")
     return [
         PrintProblem(prompt=p.prompt(lang), answer=answer_text(p.expected, fractions))
         for p in problems

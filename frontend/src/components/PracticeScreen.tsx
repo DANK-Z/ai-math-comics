@@ -13,9 +13,13 @@ import { RichText } from './RichText'
 // and from the topic list here.
 
 /** The grade where the topic is taught (Abylkasymova's textbook) and the topics added for its gaps. */
-const TOPIC_GRADE: Record<BattleTopic, 5 | 6> = { fractions: 5, addfractions: 5, equations: 5, decimals: 5, decimalops: 5, gcd: 5, parts: 6, negatives: 6, linear: 6 }
-const NEW_TOPICS: readonly BattleTopic[] = ['addfractions', 'negatives', 'linear', 'decimalops']
-export const PRACTICE_TOPICS: readonly BattleTopic[] = ['fractions', 'addfractions', 'equations', 'decimals', 'decimalops', 'gcd', 'parts', 'negatives', 'linear']
+const TOPIC_GRADE: Record<BattleTopic, 5 | 6> = { fractions: 5, addfractions: 5, equations: 5, decimals: 5, decimalops: 5, gcd: 5, parts: 6, negatives: 6, linear: 6, jointwork: 5, fractionof: 5, fractionstory: 5, decimalstory: 5 }
+const NEW_TOPICS: readonly BattleTopic[] = ['addfractions', 'negatives', 'linear', 'decimalops', 'jointwork', 'fractionof', 'fractionstory', 'decimalstory']
+/** The textbook paragraphs a topic drills (Abylkasymova, «Мектеп»). */
+const TOPIC_SECTION: Partial<Record<BattleTopic, string>> = { addfractions: '§ 21–25', decimalops: '§ 35–41', negatives: '§ 9–21', linear: '§ 27–31', jointwork: '§ 30', fractionof: '§ 29', fractionstory: '§ 21–25', decimalstory: '§ 35–42' }
+/** Word problems climb like the textbook's levels: two A, two B, one C. */
+const LEVEL_OF = (n: number) => (n <= 2 ? 'A' : n <= 4 ? 'B' : 'C')
+export const PRACTICE_TOPICS: readonly BattleTopic[] = ['fractions', 'addfractions', 'equations', 'decimals', 'decimalops', 'gcd', 'parts', 'negatives', 'linear', 'jointwork', 'fractionof', 'fractionstory', 'decimalstory']
 
 export function practiceHref(topic: BattleTopic, skill?: string | null) {
   return `#/practice/${topic}${skill ? `?skill=${encodeURIComponent(skill)}` : ''}`
@@ -131,7 +135,7 @@ export function PracticeScreen({ lang, topic, skill }: { lang: Lang; topic: Batt
                   <span className="min-w-0">
                     {topics[t]}
                     <span className="mt-1 flex gap-1 text-[11px] font-black">
-                      <span className="rounded bg-sky-100 px-1.5 text-ink/75">{TOPIC_GRADE[t]} {lang === 'kk' ? 'сынып' : 'кл.'}</span>
+                      <span className="rounded bg-sky-100 px-1.5 text-ink/75">{TOPIC_GRADE[t]} {lang === 'kk' ? 'сынып' : 'кл.'}{TOPIC_SECTION[t] ? ` · ${TOPIC_SECTION[t]}` : ''}</span>
                       {NEW_TOPICS.includes(t) && <span className="rounded bg-sun px-1.5 text-ink">{lang === 'kk' ? 'жаңа' : 'новое'}</span>}
                     </span>
                   </span>
@@ -209,7 +213,7 @@ function Drill({ lang, topic, skill }: { lang: Lang; topic: BattleTopic; skill: 
         </div>
       ) : (
         <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
-          <h2 id={`${id}-title`} className="text-sm font-black text-ink/70">{copy.progress(task.number, task.total)}</h2>
+          <h2 id={`${id}-title`} className="text-sm font-black text-ink/70">{copy.progress(task.number, task.total)}{TOPIC_SECTION[task.topic] && <span className="ml-2 rounded bg-sun px-1.5 text-ink">{lang === 'kk' ? 'Деңгей' : 'Уровень'} {LEVEL_OF(task.number)}</span>}</h2>
           <p className="text-lg leading-snug font-extrabold text-ink"><RichText text={task.prompt} /></p>
           <label htmlFor={`${id}-answer`} className="text-sm font-black text-ink/80">{copy.answer}</label>
           <div className="flex gap-2">
