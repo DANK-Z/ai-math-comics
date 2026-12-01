@@ -46,7 +46,7 @@ const COPY = {
   },
 }
 
-const CARD = 'rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-5'
+const CARD = 'rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-6'
 const BUY = 'min-h-12 rounded-xl border-[3px] border-ink bg-sun px-4 font-black text-ink shadow-[0_3px_0_var(--shadow-ink)] transition active:translate-y-[2px] active:shadow-[0_1px_0_var(--shadow-ink)] disabled:opacity-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 function TestNote({ lang }: { lang: Lang }) {
@@ -81,7 +81,7 @@ export function CoinPacks({ child, lang, billing, onChange, onPaid }: {
 
   return (
     <section className={CARD}>
-      <h3 className="text-xl font-black text-ink">🪙 {c.coins}</h3>
+      <h3 className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>🪙</span>{c.coins}</h3>
       <p className="mt-1 text-sm font-semibold text-ink/75">{c.coinsLead}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {billing.packs.map((pack) => (
@@ -124,7 +124,7 @@ export function FamilyPlanCard({ lang, billing, onChange, onPlan }: {
   }
 
   return (
-    <section aria-label={c.plan} className="plan-card rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#fff6d6,#ffe08a)] p-4 text-ink shadow-[0_4px_0_var(--shadow-ink)] sm:p-5">
+    <section aria-label={c.plan} className="plan-card rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#fff6d6,#ffe08a)] p-4 text-ink shadow-[0_4px_0_var(--shadow-ink)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-2xl font-black">⭐ {c.plan}</h2>

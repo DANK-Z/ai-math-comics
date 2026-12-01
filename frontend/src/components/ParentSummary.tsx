@@ -86,12 +86,12 @@ export function ParentSummary({ child, lang }: { child: ChildSummary; lang: Lang
   const quiet = !child.chaptersMonth && !child.bossWins && !child.drillsWeek
   const overdue = child.homeworkOverdue > 0
   return (
-    <section aria-labelledby={`summary-${child.id}`} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-5">
+    <section aria-labelledby={`summary-${child.id}`} className="rounded-2xl border-[3px] border-ink bg-white p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-6">
       <h3 id={`summary-${child.id}`} className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>🤖</span>{c.title}</h3>
       <p className="text-sm font-semibold text-ink/65">{c.lead}</p>
       {quiet && <p className="mt-3 rounded-xl border-2 border-dashed border-ink/40 bg-cream px-3 py-2 font-semibold text-ink">{c.noData}</p>}
 
-      <dl className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-2 gap-2">
         <Tile icon="📖" label={c.chapters} value={child.chaptersMonth} sub={c.chaptersSub(child.chaptersTotal)} tone="bg-sky/50">
           <Bar value={child.chaptersTotal} max={STORY_CHAPTERS} tone="bg-brand" />
         </Tile>

@@ -417,8 +417,8 @@ export function WeeklyLine({ child, lang }: { child: ChildSummary; lang: Lang })
     }
   }
   return (
-    <section className="rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#e9ffe9,#e8f4ff)] p-3 shadow-[0_4px_0_var(--shadow-ink)] sm:p-4">
-      <h3 className="flex items-center gap-2 text-lg font-black text-ink"><span aria-hidden>💬</span>{w.title}</h3>
+    <section className="rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#e9ffe9,#e8f4ff)] p-4 shadow-[0_4px_0_var(--shadow-ink)] sm:p-6">
+      <h3 className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>💬</span>{w.title}</h3>
       <p className="text-xs font-semibold text-ink/65">{w.lead}</p>
       <p className="mt-2 rounded-xl border-2 border-ink/20 bg-white px-3 py-2 font-bold text-ink">{text}</p>
       <div className="mt-2 flex flex-wrap gap-2">

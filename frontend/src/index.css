@@ -85,7 +85,8 @@ html {
 :root[data-theme='dark'] [class*='bg-[linear-gradient(120deg,#d9f2e6'],
 :root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#ffe4ec'],
 :root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#fff4d1'],
-:root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#e0f2fe'] {
+:root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#e0f2fe'],
+:root[data-theme='dark'] [class*='bg-[linear-gradient(135deg,#e9ffe9'] {
   background: #1f2858;
 }
 :root[data-theme='dark'] img:not(.site-logo) { filter: brightness(0.9); }

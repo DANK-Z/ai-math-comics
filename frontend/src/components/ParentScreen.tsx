@@ -135,9 +135,10 @@ function ChildCard({ child, lang, billing, onChange, onPaid, onRemove }: {
   }
 
   return (
-    <article aria-labelledby={`${id}-name`} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col gap-4">
-      <section className="flex flex-wrap items-center gap-4 rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#24399f,#3366e0)] p-4 text-white shadow-[0_4px_0_var(--shadow-ink)] sm:p-5">
+    <>
+    <article aria-labelledby={`${id}-name`} className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0 lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      {/* Row 1: the child, and the week in one line to share. */}
+      <section className="flex flex-wrap items-center gap-4 rounded-2xl border-[3px] border-ink bg-[linear-gradient(135deg,#24399f,#3366e0)] p-4 text-white shadow-[0_4px_0_var(--shadow-ink)] sm:p-6">
         <PifikSprite rect={PORTRAITS.pifik} skin={child.skin ?? null} className="w-24 shrink-0 rounded-2xl border-[3px] border-white/70 bg-white/15" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black text-sun uppercase">{c.hero}</p>
@@ -151,17 +152,17 @@ function ChildCard({ child, lang, billing, onChange, onPaid, onRemove }: {
         </div>
       </section>
 
+      <WeeklyLine child={child} lang={lang} />
+      {/* Row 2: how it goes — the summary and the skills. Row 3: activity. */}
       <ParentSummary child={child} lang={lang} />
       <ChildSkills childId={child.id} childName={child.name.split(' ')[0]} lang={lang} />
       <PracticeCalendarCard childId={child.id} childName={child.name.split(' ')[0]} lang={lang} />
       <PeerBenchmark childId={child.id} lang={lang} />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-      <WeeklyLine child={child} lang={lang} />
+      {/* Row 4: motivate — a challenge and a word of praise. */}
       <ChildChallenges childId={child.id} childName={child.name.split(' ')[0]} lang={lang} />
 
       <section className={CARD}>
-        <h3 className="text-xl font-black text-ink">{c.praise}</h3>
+        <h3 className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>👏</span>{c.praise}</h3>
         <div className="mt-3 flex flex-wrap gap-2">
           {(['proud', 'keep-going', 'star'] as const).map((kind) => (
             <button key={kind} type="button" disabled={busy} onClick={() => praise(kind)} className={SECONDARY}>
@@ -180,7 +181,7 @@ function ChildCard({ child, lang, billing, onChange, onPaid, onRemove }: {
 
       {child.recent.length > 0 && (
         <section className={CARD}>
-          <h3 className="text-xl font-black text-ink">{c.recent}</h3>
+          <h3 className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>🏅</span>{c.recent}</h3>
           <ul className="mt-2 flex flex-col gap-1.5">
             {child.recent.map((win) => (
               <li key={`${win.kind}-${win.at}`} className="flex flex-wrap justify-between gap-2 font-semibold text-ink">
@@ -191,9 +192,9 @@ function ChildCard({ child, lang, billing, onChange, onPaid, onRemove }: {
           </ul>
         </section>
       )}
-      <button type="button" onClick={onRemove} className="self-start text-sm font-bold text-ink/60 underline hover:text-rose-700">{c.remove}</button>
-      </div>
     </article>
+    <button type="button" onClick={onRemove} className="self-start text-sm font-bold text-ink/60 underline hover:text-rose-700">{c.remove}</button>
+    </>
   )
 }
 
@@ -269,7 +270,7 @@ export function ParentScreen({ lang }: { lang: Lang }) {
           onRemove={() => remove(child)} />
       ))}
       <form onSubmit={add} className={CARD}>
-        <h2 className="text-xl font-black text-ink">{c.add}</h2>
+        <h2 className="flex items-center gap-2 text-xl font-black text-ink"><span aria-hidden>➕</span>{c.add}</h2>
         <p className="mt-1 text-sm font-semibold text-ink/75">{c.addLead}</p>
         <label htmlFor={`${id}-code`} className="mt-3 block text-sm font-black text-ink/80">{c.code}</label>
         <div className="mt-1 flex gap-2">
