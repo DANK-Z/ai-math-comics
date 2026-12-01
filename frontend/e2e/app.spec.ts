@@ -331,7 +331,8 @@ test('the daily task keeps a streak; the teacher sees the class summary for a qu
   await page.goto('/#/teacher/class/1')
   await expect(page.getByRole('heading', { name: /Аналитика класса/ })).toBeVisible()
   await page.getByText('Четверть', { exact: true }).click()
-  await page.getByText('Таблица всех учеников', { exact: true }).click()
+  await page.getByText('Все ученики', { exact: true }).click()
+  await page.getByRole('button', { name: '📊 Показатели за период' }).click()
   await expect(page.getByRole('columnheader', { name: 'Последний раз' })).toBeVisible()
   await expect(page.getByText('Главное за четверть')).toBeVisible()
   // A student's card: topics, typical slips, homework, activity.
@@ -366,8 +367,9 @@ test('a drill explains after a mistake, shows the solution after two and schedul
 test('the teacher gives a drill from the skill map and sees whether hints help', async ({ page }) => {
   await seed(page, 'teacher')
   await page.goto('/#/teacher/class/1')
-  await expect(page.getByRole('heading', { name: 'Карта навыков по учебнику' })).toBeVisible()
   await expect(page.getByText(/После подсказки решили сами \d+ из \d+ задач/)).toBeVisible()
+  await page.getByText('Все ученики', { exact: true }).click()
+  await expect(page.getByRole('button', { name: '🗺️ Навыки по учебнику' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Дать · 1' }).first().click()
   await expect(page.getByText('✓ выдано')).toBeVisible()
 })

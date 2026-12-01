@@ -7,7 +7,7 @@ import { printMeetingReport } from '../meetingReport'
 import { CARD } from './AuthScreen'
 import { ReviewBattleButton } from './ClassBattle'
 import { HOMEWORK_CHANGED } from './LessonReports'
-import { MasteryHeatmap } from './MasteryHeatmap'
+import { HintStatsBlock, SkillMapTable, useClassMastery } from './MasteryHeatmap'
 import { StudentCardDialog } from './StudentCardDialog'
 
 // «Аналитика» of a class as one story: the main thing of the period with what to do about it,
@@ -53,7 +53,9 @@ const COPY = {
     days: (n: number) => `${n} дн.`,
     giveDrill: 'Задать тренировку',
     details: 'Подробнее',
-    table: 'Таблица всех учеников',
+    table: 'Все ученики',
+    viewSkills: '🗺️ Навыки по учебнику',
+    viewStats: '📊 Показатели за период',
     name: 'Ученик',
     colAnswers: 'Ответы',
     colAccuracy: 'Верно',
@@ -99,7 +101,9 @@ const COPY = {
     days: (n: number) => `${n} күн`,
     giveDrill: 'Жаттығу беру',
     details: 'Толығырақ',
-    table: 'Барлық оқушылар кестесі',
+    table: 'Барлық оқушылар',
+    viewSkills: '🗺️ Оқулық бойынша дағдылар',
+    viewStats: '📊 Кезеңдегі көрсеткіштер',
     name: 'Оқушы',
     colAnswers: 'Жауаптар',
     colAccuracy: 'Дұрыс',
@@ -217,6 +221,9 @@ export function ClassAnalytics({ classId, className, lang, details }: { classId:
   const [summary, setSummary] = useState<ClassSummary | null>(null)
   const [failed, setFailed] = useState(false)
   const [card, setCard] = useState<PupilStat | null>(null)
+  // «Все ученики»: one folded table, either the period's numbers or the skill map by §.
+  const [view, setView] = useState<'stats' | 'skills'>('skills')
+  const mastery = useClassMastery(classId)
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -330,6 +337,7 @@ export function ClassAnalytics({ classId, className, lang, details }: { classId:
                   )
                 })}
               </ul>
+              <span className="print:hidden"><HintStatsBlock data={mastery.data} lang={lang} /></span>
             </div>
 
             {/* Students: who needs help first; the name opens the card. */}
@@ -361,11 +369,18 @@ export function ClassAnalytics({ classId, className, lang, details }: { classId:
             </div>
           </div>
 
-          <MasteryHeatmap classId={classId} lang={lang} />
-
           <details className="mt-4 rounded-xl border-2 border-ink/20 p-2 print:block">
             <summary className="cursor-pointer font-black text-ink print:list-none">{copy.table}</summary>
-            <div className="mt-2 overflow-x-auto">
+            <div role="group" aria-label={copy.table} className="mt-2 inline-flex rounded-xl border-[3px] border-ink bg-white p-0.5 print:hidden">
+              {(['skills', 'stats'] as const).map((v) => (
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+                  className="rounded-lg px-3 py-1 text-sm font-black text-ink aria-pressed:bg-sun focus-visible:outline-3 focus-visible:outline-brand">
+                  {v === 'skills' ? copy.viewSkills : copy.viewStats}
+                </button>
+              ))}
+            </div>
+            {view === 'skills' && <div className="mt-2 print:hidden"><SkillMapTable classId={classId} data={mastery.data} failed={mastery.failed} lang={lang} /></div>}
+            <div className={`mt-2 overflow-x-auto ${view === 'skills' ? 'hidden print:block' : ''}`}>
               <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b-2 border-ink text-xs text-ink/70">

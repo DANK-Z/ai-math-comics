@@ -143,7 +143,7 @@ export const ACCOUNT_COPY: Record<Lang, AccountCopy> = {
       demo: 'Демо-режим: в аналитике показаны примерные данные.',
     },
     dashboard: {
-      ranking: 'Рейтинг учеников',
+      ranking: 'Статистика боёв по ученикам',
       empty: 'В классе пока нет учеников.',
       shareCode: (code) => `Раздайте ученикам код ${code}: они вводят его при регистрации или в профиле.`,
       columns: { name: 'Ученик', stars: 'Звёзды', coins: 'Монеты', bosses: 'Боссы', misses: 'Ошибки', combo: 'Комбо', topics: 'Темы' },
@@ -241,7 +241,7 @@ export const ACCOUNT_COPY: Record<Lang, AccountCopy> = {
       demo: 'Демо режим: талдауда үлгі деректер көрсетілген.',
     },
     dashboard: {
-      ranking: 'Оқушылар рейтингі',
+      ranking: 'Оқушылардың шайқас статистикасы',
       empty: 'Сыныпта әзірге оқушы жоқ.',
       shareCode: (code) => `Оқушыларға ${code} кодын таратыңыз: олар оны тіркелгенде не профильде енгізеді.`,
       columns: { name: 'Оқушы', stars: 'Жұлдыз', coins: 'Тиын', bosses: 'Босс', misses: 'Қате', combo: 'Комбо', topics: 'Тақырыптар' },

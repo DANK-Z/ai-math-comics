@@ -95,9 +95,8 @@ function GiveDrill({ classId, topic, students, lang }: { classId: number; topic:
   )
 }
 
-export function MasteryHeatmap({ classId, lang }: { classId: number; lang: Lang }) {
-  const copy = COPY[lang]
-  const topics = CLASSROOM_COPY[lang].board.topics
+/** The class's mastery and hint numbers, loaded once for the table and the hints block. */
+export function useClassMastery(classId: number) {
   const [data, setData] = useState<ClassMastery | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -106,10 +105,15 @@ export function MasteryHeatmap({ classId, lang }: { classId: number; lang: Lang 
     accounts.classMastery(classId, ctrl.signal).then(setData, (err) => { if (!isAbortError(err)) setFailed(true) })
     return () => ctrl.abort()
   }, [classId])
+  return { data, failed }
+}
 
+/** Students × topics with levels, a drill button under each topic. */
+export function SkillMapTable({ classId, data, failed, lang }: { classId: number; data: ClassMastery | null; failed: boolean; lang: Lang }) {
+  const copy = COPY[lang]
+  const topics = CLASSROOM_COPY[lang].board.topics
   return (
-    <div className="mt-4 rounded-xl border-2 border-ink/20 p-3">
-      <h3 className="font-black text-ink"><span aria-hidden>🗺️ </span>{copy.title}</h3>
+    <div>
       <p className="text-xs font-semibold text-ink/65">{copy.lead}</p>
       {failed && <p role="alert" className="mt-2 font-bold text-rose-700">{copy.error}</p>}
       {data && !data.topics.length && <p className="mt-2 font-semibold text-ink/70">{copy.none}</p>}
@@ -161,8 +165,17 @@ export function MasteryHeatmap({ classId, lang }: { classId: number; lang: Lang 
           </table>
         </div>
       )}
-      {data && data.topics.length > 0 && (
-        <div className="mt-3 rounded-xl bg-sky-50 p-3">
+    </div>
+  )
+}
+
+/** Do the hints work: solved after the hint, overall and by topic. */
+export function HintStatsBlock({ data, lang }: { data: ClassMastery | null; lang: Lang }) {
+  const copy = COPY[lang]
+  const topics = CLASSROOM_COPY[lang].board.topics
+  if (!data) return null
+  return (
+    <div className="mt-4 rounded-xl bg-sky-50 p-3">
           <h4 className="font-black text-ink"><span aria-hidden>💡 </span>{copy.hintsTitle}</h4>
           <p className="text-xs font-semibold text-ink/65">{copy.hintsLead}</p>
           {data.hints.given === 0 ? (
@@ -177,20 +190,20 @@ export function MasteryHeatmap({ classId, lang }: { classId: number; lang: Lang 
                 {data.hintsByTopic.map((h) => {
                   const p = percent(h.solvedAfter, h.given)
                   return (
-                    <li key={h.topic} className="grid grid-cols-[minmax(0,1fr)_5rem_4.5rem] items-center gap-2 text-sm">
-                      <span className="min-w-0 truncate font-bold text-ink">{topics[h.topic]}</span>
+                    <li key={h.topic} className="flex flex-col gap-1 text-sm">
+                      <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <span className="min-w-0 font-bold text-ink">{topics[h.topic]}</span>
+                        <span className="text-xs font-black text-ink/75 tabular-nums">{p}% <span className="font-bold text-ink/55">· {copy.hintsTopic(h.solvedAfter, h.given)}</span></span>
+                      </span>
                       <span aria-hidden className="h-2.5 overflow-hidden rounded-full border border-ink/40 bg-white">
                         <span className={`block h-full ${p >= 60 ? 'bg-[#16a36a]' : p >= 40 ? 'bg-[#f5c542]' : 'bg-[#fb9a3c]'}`} style={{ width: `${p}%` }} />
                       </span>
-                      <span className="text-right text-xs font-black text-ink/75 tabular-nums">{p}% <span className="font-bold text-ink/55">({copy.hintsTopic(h.solvedAfter, h.given)})</span></span>
                     </li>
                   )
                 })}
               </ul>
             </>
           )}
-        </div>
-      )}
     </div>
   )
 }

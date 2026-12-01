@@ -478,6 +478,37 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
           <div className="flex min-w-0 flex-col gap-4">
             <LessonReports classId={classId} lang={lang} />
             <TeacherLeague classId={classId} lang={lang} />
+            <details className={CARD}>
+              <summary className="cursor-pointer text-xl font-black text-ink">⚔️ {d.ranking}</summary>
+              {data.students.length === 0 ? (
+                <p className="mt-2 font-semibold text-ink/80">{d.empty}</p>
+              ) : (
+                <ol className="mt-3 flex flex-col gap-2">
+                  {data.students.map((s, i) => (
+                    <li key={s.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border-2 border-ink/70 bg-white p-2">
+                      <span className={`grid size-9 place-items-center rounded-lg border-2 border-ink font-black ${i === 0 ? 'bg-sun' : 'bg-sky'}`}>{i + 1}</span>
+                      <div className="min-w-0">
+                        <p className="truncate font-black text-ink">{s.displayName}</p>
+                        <p className="truncate font-mono text-xs text-ink/70">{s.login}</p>
+                      </div>
+                      <dl className="col-start-2 flex flex-wrap gap-1.5 text-xs font-bold">
+                        <div className="rounded-lg border-2 border-ink/60 bg-sun/50 px-2 py-0.5"><dt className="sr-only">{d.columns.stars}</dt><dd><span aria-hidden>★ </span>{s.stars}</dd></div>
+                        <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.coins}: </dt><dd className="inline">{s.coins}</dd></div>
+                        <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.bosses}: </dt><dd className="inline">{s.bossesBeaten}</dd></div>
+                        <div className={`rounded-lg border-2 border-ink/60 px-2 py-0.5 ${s.misses > 3 ? 'bg-rose-100' : 'bg-white'}`}><dt className="inline">{d.columns.misses}: </dt><dd className="inline">{s.misses}</dd></div>
+                        <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.combo}: </dt><dd className="inline">{s.bestCombo}</dd></div>
+                        {Object.entries(s.topics).map(([topic, t]) => (
+                          <div key={topic} className="rounded-lg border-2 border-ink/60 bg-emerald-50 px-2 py-0.5">
+                            <dt className="inline">{c.topics[topic as Topic] ?? topic}: </dt>
+                            <dd className="inline"><span className="text-amber-600">{'★'.repeat(t.bestStars)}</span><span className="text-ink/25">{'★'.repeat(3 - t.bestStars)}</span></dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </details>
           </div>
         </div>
       </section>
@@ -494,7 +525,7 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
           </section>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4">
         <section className={CARD} aria-labelledby={`${id}-heat`}>
           <h2 id={`${id}-heat`} className="text-xl font-black text-ink">{d.heatmap}</h2>
           <p className="mt-1 text-sm font-semibold text-ink/75">{d.heatmapLead}</p>
@@ -517,37 +548,6 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
           </div>
         </section>
 
-        <section className={CARD} aria-labelledby={`${id}-rank`}>
-          <h2 id={`${id}-rank`} className="text-xl font-black text-ink">{d.ranking}</h2>
-          {data.students.length === 0 ? (
-            <p className="mt-2 font-semibold text-ink/80">{d.empty}</p>
-          ) : (
-            <ol className="mt-3 flex flex-col gap-2">
-              {data.students.map((s, i) => (
-                <li key={s.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border-2 border-ink/70 bg-white p-2">
-                  <span className={`grid size-9 place-items-center rounded-lg border-2 border-ink font-black ${i === 0 ? 'bg-sun' : 'bg-sky'}`}>{i + 1}</span>
-                  <div className="min-w-0">
-                    <p className="truncate font-black text-ink">{s.displayName}</p>
-                    <p className="truncate font-mono text-xs text-ink/70">{s.login}</p>
-                  </div>
-                  <dl className="col-start-2 flex flex-wrap gap-1.5 text-xs font-bold">
-                    <div className="rounded-lg border-2 border-ink/60 bg-sun/50 px-2 py-0.5"><dt className="sr-only">{d.columns.stars}</dt><dd><span aria-hidden>★ </span>{s.stars}</dd></div>
-                    <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.coins}: </dt><dd className="inline">{s.coins}</dd></div>
-                    <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.bosses}: </dt><dd className="inline">{s.bossesBeaten}</dd></div>
-                    <div className={`rounded-lg border-2 border-ink/60 px-2 py-0.5 ${s.misses > 3 ? 'bg-rose-100' : 'bg-white'}`}><dt className="inline">{d.columns.misses}: </dt><dd className="inline">{s.misses}</dd></div>
-                    <div className="rounded-lg border-2 border-ink/60 bg-white px-2 py-0.5"><dt className="inline">{d.columns.combo}: </dt><dd className="inline">{s.bestCombo}</dd></div>
-                    {Object.entries(s.topics).map(([topic, t]) => (
-                      <div key={topic} className="rounded-lg border-2 border-ink/60 bg-emerald-50 px-2 py-0.5">
-                        <dt className="inline">{c.topics[topic as Topic] ?? topic}: </dt>
-                        <dd className="inline"><span className="text-amber-600">{'★'.repeat(t.bestStars)}</span><span className="text-ink/25">{'★'.repeat(3 - t.bestStars)}</span></dd>
-                      </div>
-                    ))}
-                  </dl>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
         </div>
       </>} />
       </section>
