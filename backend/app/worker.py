@@ -84,6 +84,18 @@ RETRYABLE_STORY_ERRORS = {"invalid_provider_output", "provider_timeout", "provid
 BOSS_KIND = {"fractions": "fraction-slime", "equations": "x-master"}
 
 
+# What a rejected rule means, in words a model can act on (the rule name alone is too terse).
+RULE_HELP = {
+    "no_number_words": "Outside the exercise and hints, write no number in words or digits, "
+    "including how many heroes there are (трое, втроём, оба, үшеуміз, екеуміз) and order words "
+    "(первый, бірінші). Say «все вместе», «друзья», «бәріміз» instead.",
+    "exact_exercise_panel_text": "Copy the exercise text into the fourth panel exactly as given, "
+    "character for character, with nothing added or removed.",
+    "cyrillic_narrative": "Write every narrative field, including names, in Cyrillic only, "
+    "with no Latin letters.",
+}
+
+
 def with_feedback(prompt: str, rejected: str | None) -> str:
     """Tell the model which rule its previous storyboard broke (rule names only)."""
     if rejected is None:
@@ -99,6 +111,9 @@ def with_feedback(prompt: str, rejected: str | None) -> str:
         "instruction": "Your previous answer was rejected for this reason. Write a new answer "
         "that follows every rule in task exactly.",
     }
+    rule = rejected.rsplit(":", 1)[-1]
+    if rule in RULE_HELP:
+        data["previous_attempt_rejected"]["how_to_fix"] = RULE_HELP[rule]
     return json.dumps(data, ensure_ascii=False)
 
 

@@ -190,13 +190,19 @@ class StoryRuleError(ValueError):
 # Math-bearing exercise/hints instead must exactly match the trusted localized template.
 # Kazakh "үшін" (for) and "бірдей" (equal) are ordinary words. Keep the exceptions
 # word-bounded so nearby numeric forms such as "үшінші" and "бірден" still fail.
+# Everyday words that only share a root with a number are allowed, or every comic about a door,
+# a family or a cogwheel is rejected: дверь (две), восторг/восход/восток (восемь), шестерёнка
+# (шесть), семья/семена (семь); бірақ "but" (бір), жетістік "success" and жетіп "reaching"
+# (жеті), жүзу "to swim" (жүз), алтын "gold" (алты).
 NUMBER_WORDS = re.compile(
-    r"\b(?:нол\w*|нул\w*|один\w*|одн\w*|едини\w*|два\w*|две\w*|двух\w*|"
-    r"три\w*|тр[её]х\w*|дво[еи]\w*|тро[еи]\w*|четыр\w*|четвер\w*|пят\w*|шест\w*|сем\w*|вос\w*|"
+    r"\b(?:нол\w*|нул\w*|один\w*|одн\w*|едини\w*|два\w*|две(?!р)\w*|двух\w*|"
+    r"три\w*|тр[её]х\w*|дво[еи]\w*|тро[еи]\w*|четыр\w*|четвер\w*|пят\w*|"
+    r"шест(?!ер[её]н|ерн)\w*|сем(?!ь[яеюи]|ей\b|ьям|ен|ян|еч)\w*|вос(?:ем|ьм)\w*|"
     r"девят\w*|десят\w*|двадц\w*|тридц\w*|сорок\w*|сот\w*|сто|"
     r"пол(?:овин|тора|утора)\w*|треть\w*|"
-    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге\b|дей\b|лес)\w*|"
-    r"екі\w*|үш(?!ін\b)\w*|төрт\w*|бес\w*|алты\w*|жеті\w*|сегіз\w*|тоғыз\w*|он|жүз\w*|"
+    r"тысяч\w*|миллион\w*|нөл\w*|бір(?!ге\b|дей\b|лес|ақ\b)\w*|"
+    r"екі\w*|үш(?!ін\b)\w*|төрт\w*|бес\w*|алты(?!н(?!ш))\w*|жеті(?!ст|п)\w*|сегіз\w*|тоғыз\w*|"
+    r"он|жүз(?!у|іп|іңдер|еді|еміз|ген|етін)\w*|"
     r"жиырма\w*|отыз\w*|қырық\w*|елу\w*|алпыс\w*|жетпіс\w*|сексен\w*|тоқсан\w*|"
     r"мың\w*|жарты\w*|ширек\w*)\b",
     re.IGNORECASE,
