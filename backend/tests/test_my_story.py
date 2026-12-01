@@ -356,3 +356,15 @@ def test_timur_and_dana_have_names_and_prepared_portraits(tmp_path):
     for panel_id in (7, 8, 9, 10):
         assert api.get(f"/api/prepared-art/{panel_id}.jpg").status_code == 200
     assert api.get("/api/prepared-art/11.jpg").status_code == 404
+
+
+def test_prepared_portraits_get_story_beats_not_drawing_directions():
+    """With fixed portraits the premise is the plot; the drawing directions (a pizza box to
+    share) are not sent, since they pulled every story into the same sharing plot."""
+    request = JobRequest.model_validate(REQUEST)
+    prepared = json.loads(my_story_prompt(request, problem(), prepared=True))
+    assert "story_beats" in prepared and "scene_actions" not in prepared
+    assert "pizza box" not in json.dumps(prepared)
+    assert "premise is the plot" in prepared["task"]
+    live = json.loads(my_story_prompt(request, problem(), prepared=False))
+    assert "scene_actions" in live and "story_beats" not in live

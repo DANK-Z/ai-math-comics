@@ -97,6 +97,20 @@ EQUATION_SCENE_ACTIONS = {
     "happy closing view of the same setting.",
 }
 TOPIC_ACTIONS = {"fractions": SCENE_ACTIONS, "equations": EQUATION_SCENE_ACTIONS}
+# With prepared portraits nothing above is drawn, so the model gets story beats instead: the
+# drawing directions (a pizza box, sharing it) used to pull every child's idea into the same
+# "we found a box, let's share it" plot.
+STORY_BEATS = {
+    "welcome": "Open the student's own story: where the heroes are and what they set out to do, "
+    "taken from the premise and the setting.",
+    "discuss": "The student's story moves on: something from the premise happens, or the heroes "
+    "find a clue or meet someone.",
+    "consider": "An obstacle in that story stops them, and getting past it takes a puzzle. Tie "
+    "the puzzle's resource into the story naturally; do not switch to a different plot.",
+    "question": "Pifik presents the puzzle (the panel text is fixed).",
+    "serve": "The puzzle is solved and the obstacle is overcome: the student's story continues.",
+    "celebrate": "A happy ending of the student's own story, in its setting.",
+}
 
 SpeakerId = Literal["pifik", "aruna", "aldiyar", "timur", "dana", "custom1", "custom2"]
 
@@ -172,7 +186,9 @@ def my_story_prompt(request: JobRequest, problem: Problem, *, prepared: bool) ->
                 )
                 + (
                     " The pictures are fixed portraits of the cast, so do not describe actions "
-                    "or objects as visible."
+                    "or objects as visible. Follow story_beats: the student's premise is the "
+                    "plot from the first panel to the last, and the puzzle is one obstacle "
+                    "inside it, not a new story about finding and sharing something."
                     if prepared
                     else ""
                 )
@@ -195,9 +211,15 @@ def my_story_prompt(request: JobRequest, problem: Problem, *, prepared: bool) ->
                 "premise": options.premise,
             },
             "scenes": LIVE_SCENES,
-            "scene_actions": contextual_actions(context)
-            if context
-            else TOPIC_ACTIONS[problem.topic],
+            **(
+                {"story_beats": STORY_BEATS}
+                if prepared
+                else {
+                    "scene_actions": contextual_actions(context)
+                    if context
+                    else TOPIC_ACTIONS[problem.topic]
+                }
+            ),
             "trusted_content": {
                 lang: {"exercise": problem.prompt(lang), "hints": problem.hints(lang)}
                 for lang in ("ru", "kk")
