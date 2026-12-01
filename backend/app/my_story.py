@@ -220,7 +220,13 @@ def _mask_student_words(text: str, options: StoryOptions) -> str:
 def validate_my_story(
     raw: dict, problem: Problem, options: StoryOptions, *, require_boss: bool = False
 ) -> MyStory:
-    raw = trust_server_fields(raw, problem, LIVE_SCENES, presenter="pifik")
+    raw = trust_server_fields(
+        raw,
+        problem,
+        LIVE_SCENES,
+        presenter="pifik",
+        names=(*CAST_NAMES.values(), *(hero.name for hero in options.customHeroes)),
+    )
     story = MyStory.model_validate(raw)
     validate_boss_design(story, required=require_boss)
     allowed = {*options.heroes, *custom_ids(options)}

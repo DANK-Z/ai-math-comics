@@ -307,13 +307,27 @@ def cyrillic_fixes(text, lang: str):
     return MIXED_WORD.sub(mend, text)
 
 
-def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
+def without_speaker_prefix(text, names):
+    """«Аруна: Смотри!» → «Смотри!»: the bubble already shows who speaks."""
+    if not isinstance(text, str):
+        return text
+    match = re.match(r"\s*([^\s:]{2,20}(?:\s[^\s:]{2,20})?)\s*:\s+(?=\S)", text)
+    if match and match.group(1).casefold() in names:
+        return text[match.end() :]
+    return text
+
+
+def trust_server_fields(
+    raw, problem, scenes, *, presenter: str | None = None, names: tuple[str, ...] = ()
+):
     """Put the server's own text where the story must repeat it, instead of trusting the model.
 
     The exercise, its hints and the exercise panel are fixed by the problem, panel ids and scenes
     by the layout, so the model's copies are replaced (rewording them used to reject a good
-    story). Returns a new dict; anything malformed is left for validation to reject.
+    story). A line that starts with its speaker's name («Аруна: …») loses the name. Returns a
+    new dict; anything malformed is left for validation to reject.
     """
+    names = {n.casefold() for n in (*LATIN_CAST.values(), *names)}
     if not isinstance(raw, dict):
         return raw
     raw = {**raw}
@@ -330,7 +344,7 @@ def trust_server_fields(raw, problem, scenes, *, presenter: str | None = None):
                     **panel,
                     "id": index + 1,
                     "scene": scenes[index],
-                    "text": cyrillic_fixes(panel.get("text"), lang),
+                    "text": without_speaker_prefix(cyrillic_fixes(panel.get("text"), lang), names),
                 }
                 if isinstance(panel, dict)
                 else panel

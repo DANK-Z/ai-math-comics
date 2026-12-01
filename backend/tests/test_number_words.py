@@ -113,3 +113,19 @@ def test_latin_look_alikes_and_cast_names_are_mended(text, lang, fixed):
 )
 def test_everyday_one_words_are_allowed(text):
     assert NUMBER_WORDS.search(text) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "left"),
+    [
+        ("Аруна: Смотри, сугробы!", (), "Смотри, сугробы!"),
+        ("Ақтөс: Мына жерде қорап!", ("Ақтөс",), "Мына жерде қорап!"),
+        ("Смотри: там ящик!", (), "Смотри: там ящик!"),  # not a speaker
+        ("Ура!", (), "Ура!"),
+    ],
+)
+def test_a_line_loses_its_speaker_name(text, names, left):
+    from app.story import LATIN_CAST, without_speaker_prefix
+
+    known = {n.casefold() for n in (*LATIN_CAST.values(), *names)}
+    assert without_speaker_prefix(text, known) == left
