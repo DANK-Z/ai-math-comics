@@ -473,14 +473,14 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
             <LessonLauncher classId={classId} lang={lang} />
             <LessonReports classId={classId} lang={lang} />
             <BattleLauncher classId={classId} lang={lang} students={data.students.length} />
-            <div className="flex flex-col gap-4 [&>*:first-child]:flex-1">
             <TeacherLeague classId={classId} lang={lang} />
-            <details className={CARD}>
+            {/* Its own full row: opening it must not stretch the battle card beside the league. */}
+            <details className={`${CARD} lg:col-span-2`}>
               <summary className="cursor-pointer text-xl font-black text-ink">⚔️ {d.ranking}</summary>
               {data.students.length === 0 ? (
                 <p className="mt-2 font-semibold text-ink/80">{d.empty}</p>
               ) : (
-                <ol className="mt-3 flex flex-col gap-2">
+                <ol className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
                   {data.students.map((s, i) => (
                     <li key={s.id} className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl border-2 border-ink/70 bg-white p-2">
                       <span className={`grid size-9 place-items-center rounded-lg border-2 border-ink font-black ${i === 0 ? 'bg-sun' : 'bg-sky'}`}>{i + 1}</span>
@@ -506,7 +506,6 @@ export function ClassDashboard({ lang, classId }: { lang: Lang; classId: number 
                 </ol>
               )}
             </details>
-            </div>
         </div>
       </section>
 
